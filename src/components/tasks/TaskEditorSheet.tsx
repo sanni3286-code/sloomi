@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PriorityPicker, type Priority } from './PriorityControls';
 import { BottomSheet } from '../common/BottomSheet';
 import { Stepper } from '../common/Stepper';
 import { ColorPicker } from './ColorPicker';
@@ -14,6 +15,7 @@ import { Trash2 } from 'lucide-react';
 
 export interface TaskEditorValue {
   title: string;
+  priority?: Priority | null;
   durationSeconds: number;
   color: string;
   icon: string;
@@ -32,6 +34,7 @@ interface TaskEditorSheetProps {
 
 const EMPTY: TaskEditorValue = {
   title: '',
+  priority: null,
   durationSeconds: DEFAULT_TASK_DURATION_SECONDS,
   color: DEFAULT_TASK_COLOR,
   icon: 'ListTodo',
@@ -42,6 +45,7 @@ export function TaskEditorSheet({ open, mode, initial, usedColors, onClose, onSa
   const suggestFor = usePreferencesStore((s) => s.suggestFor);
   const [title, setTitle] = useState(initial?.title ?? '');
   const [durationSeconds, setDurationSeconds] = useState(initial?.durationSeconds ?? EMPTY.durationSeconds);
+  const [priority, setPriority] = useState<Priority | null>(initial?.priority ?? null);
   const [color, setColor] = useState(initial?.color ?? EMPTY.color);
   const [icon, setIcon] = useState(initial?.icon ?? EMPTY.icon);
   const [iconTouched, setIconTouched] = useState(mode === 'edit');
@@ -53,6 +57,7 @@ export function TaskEditorSheet({ open, mode, initial, usedColors, onClose, onSa
     if (!open) return;
     setTitle(initial?.title ?? '');
     setDurationSeconds(initial?.durationSeconds ?? EMPTY.durationSeconds);
+    setPriority(initial?.priority ?? null);
     setColor(initial?.color ?? EMPTY.color);
     setIcon(initial?.icon ?? EMPTY.icon);
     setIconTouched(mode === 'edit');
@@ -74,7 +79,7 @@ export function TaskEditorSheet({ open, mode, initial, usedColors, onClose, onSa
   function handleSave() {
     const trimmed = title.trim();
     if (!trimmed) return;
-    const value: TaskEditorValue = { title: trimmed, durationSeconds, color, icon, sound: initial?.sound ?? null };
+    const value: TaskEditorValue = { title: trimmed, priority, durationSeconds, color, icon, sound: initial?.sound ?? null };
     recordIconUsage(icon);
     void usePreferencesStore.getState().recordUsage(trimmed, {
       icon,
@@ -110,6 +115,8 @@ export function TaskEditorSheet({ open, mode, initial, usedColors, onClose, onSa
               className="flex-1 h-14 px-4 rounded-2xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[17px] text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
             />
           </div>
+
+          <PriorityPicker value={priority} onChange={setPriority} />
 
           <div>
             <h3 className="text-[13px] font-medium text-[var(--color-text-muted)] mb-3 text-center">Dauer</h3>

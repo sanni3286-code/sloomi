@@ -50,6 +50,8 @@ export interface SessionTask {
   sessionId: string;
   sourceTaskId: string | null;
   title: string;
+  /** A/B/C wie auf der Sammelliste */
+  priority?: 'A' | 'B' | 'C' | null;
   durationSeconds: number;
   color: string;
   icon: string;
@@ -77,6 +79,8 @@ export interface TodoItem {
   priority?: 'A' | 'B' | 'C' | null;
   /** Wartet auf etwas (Antwort, Zwischenschritt) */
   waiting?: boolean;
+  /** Worauf gewartet wird (z. B. Rückmeldung) */
+  waitingFor?: string | null;
   completed: boolean;
   createdAt: number;
   updatedAt: number;

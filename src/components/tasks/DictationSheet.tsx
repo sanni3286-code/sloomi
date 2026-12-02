@@ -127,10 +127,10 @@ export function DictationSheet({ open, onClose, defaultDay }: Props) {
       used.push(sugg.color);
       const base = { title: r.title, durationSeconds: r.minutes * 60, color: sugg.color, icon: sugg.icon };
       if (r.day === 'today') {
-        await addTask({ ...base, sound: null });
+        await addTask({ ...base, priority: r.priority, sound: null });
       } else {
         const weekday = r.day === 'tomorrow' ? todayWeekday(1) : r.day === null ? null : (r.day as Weekday);
-        await addTodo({ ...base, weekday, priority: r.priority, waiting: r.waiting });
+        await addTodo({ ...base, weekday, priority: r.priority, waiting: r.waiting, waitingFor: r.waiting ? r.waitingFor : null });
       }
     }
     onClose();
@@ -238,7 +238,7 @@ export function DictationSheet({ open, onClose, defaultDay }: Props) {
                   </select>
                   <label className="flex items-center gap-1 text-[var(--color-text-muted)]">
                     <input type="checkbox" checked={r.waiting} onChange={(e) => update(r.key, { waiting: e.target.checked })} />
-                    wartet
+                    ⏳ wartet auf etwas
                   </label>
                 </div>
               </div>

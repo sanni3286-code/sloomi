@@ -4,7 +4,12 @@ import { useTodosStore } from '../../store/todosStore';
 import { useSessionStore } from '../../store/sessionStore';
 import { getIconComponent } from '../../lib/iconLibrary';
 import { formatDurationLong } from '../../lib/format';
-import { WEEKDAY_LABELS, WEEKDAYS } from '../../lib/weekday';
+import { WEEKDAY_LABELS, WEEKDAY_SHORT_LABELS, WEEKDAYS } from '../../lib/weekday';
+import { BottomSheet } from '../common/BottomSheet';
+import { PriorityBadge, WaitingBadge } from './PriorityControls';
+
+const PRIO_RANK: Record<string, number> = { A: 0, B: 1, C: 2 };
+const tomorrow = ((new Date().getDay() + 7) % 7) as Weekday; // Mo=0 … So=6: (getDay()+6)%7 ist heute, +1 = morgen
 import { TodoEditorSheet } from './TodoEditorSheet';
 import type { TodoItem, Weekday } from '../../types/models';
 
@@ -18,6 +23,19 @@ export function TodoSection() {
 
   const [addOpen, setAddOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
+  const [scheduleId, setScheduleId] = useState<string | null>(null);
+  const scheduling = scheduleId ? todos.find((t) => t.id === scheduleId) ?? null : null;
+
+  // Einplanen: „Heute“ verschiebt in den Tagesplan, sonst bekommt die Aufgabe einen Tag
+  const schedule = async (todo: TodoItem, target: 'today' | Weekday | null) => {
+    if (target === 'today') {
+      await addTaskToToday({ title: todo.title, priority: todo.priority ?? null, durationSeconds: todo.durationSeconds, color: todo.color, icon: todo.icon, sound: null });
+      await removeTodo(todo.id);
+    } else {
+      await updateTodo(todo.id, { title: todo.title, durationSeconds: todo.durationSeconds, color: todo.color, icon: todo.icon, weekday: target, priority: todo.priority, waiting: todo.waiting, waitingFor: todo.waitingFor });
+    }
+    setScheduleId(null);
+  };
 
   const usedColors = todos.map((t) => t.color);
   const editing = editId ? todos.find((t) => t.id === editId) ?? null : null;
@@ -27,6 +45,7 @@ export function TodoSection() {
     for (const t of todos) {
       const list = byWeekday.get(t.weekday) ?? [];
       list.push(t);
+      list.sort((a, b) => (PRIO_RANK[a.priority ?? ''] ?? 3) - (PRIO_RANK[b.priority ?? ''] ?? 3));
       byWeekday.set(t.weekday, list);
     }
     const ordered: { key: Weekday | null; label: string; items: TodoItem[] }[] = [];
@@ -77,28 +96,18 @@ export function TodoSection() {
                       >
                         {todo.title}
                       </span>
-                      <span className="flex items-center gap-1.5 text-[12px] text-[var(--color-text-muted)]">
-                        {todo.priority && (
-                          <span className="px-1.5 rounded-md text-[11px] font-semibold bg-[var(--color-accent-soft)] text-[var(--color-on-accent)]">{todo.priority}</span>
-                        )}
+                      <span className="flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--color-text-muted)] mt-0.5">
+                        <PriorityBadge priority={todo.priority} />
                         {formatDurationLong(todo.durationSeconds)}
-                        {todo.waiting && <span className="px-1.5 rounded-md text-[11px] bg-[#F4EFE5] text-[#7D7A72]">wartet</span>}
+                        <WaitingBadge waiting={todo.waiting} waitingFor={todo.waitingFor} />
                       </span>
                     </span>
                   </button>
 
                   <button
-                    onClick={() =>
-                      void addTaskToToday({
-                        title: todo.title,
-                        durationSeconds: todo.durationSeconds,
-                        color: todo.color,
-                        icon: todo.icon,
-                        sound: null,
-                      })
-                    }
+                    onClick={() => setScheduleId(todo.id)}
                     className="h-8 w-8 shrink-0 rounded-full flex items-center justify-center bg-[var(--color-accent-soft)]"
-                    aria-label="Heute einplanen"
+                    aria-label="Einplanen"
                   >
                     <CalendarPlus size={15} color="var(--color-accent)" />
                   </button>
@@ -115,6 +124,39 @@ export function TodoSection() {
       >
         <Plus size={16} /> Aufgabe hinzufügen
       </button>
+
+      <BottomSheet open={Boolean(scheduling)} onClose={() => setScheduleId(null)} title="Wann möchtest du das erledigen?">
+        {scheduling && (
+          <div className="flex flex-col gap-2">
+            <p className="text-[14px] font-medium text-[var(--color-text)] mb-1">{scheduling.title}</p>
+            {scheduling.waiting && (
+              <p className="text-[12px] text-[var(--color-text-muted)] -mt-1 mb-1">Hinweis: Diese Aufgabe wartet noch{scheduling.waitingFor ? ` auf ${scheduling.waitingFor}` : ''}.</p>
+            )}
+            <button onClick={() => void schedule(scheduling, 'today')} className="py-3 rounded-2xl text-[14px] font-medium bg-[var(--color-accent)] text-[var(--color-on-accent)]">
+              Heute – in den Tagesplan
+            </button>
+            <div className="grid grid-cols-4 gap-2">
+              {WEEKDAYS.map((d) => (
+                <button
+                  key={d}
+                  onClick={() => void schedule(scheduling, d)}
+                  className="py-2.5 rounded-xl text-[13px] font-medium border"
+                  style={{
+                    background: scheduling.weekday === d ? 'var(--color-accent-soft)' : 'var(--color-surface-raised)',
+                    borderColor: scheduling.weekday === d ? 'var(--color-accent)' : 'var(--color-border)',
+                    color: 'var(--color-text)',
+                  }}
+                >
+                  {WEEKDAY_SHORT_LABELS[d]}{d === tomorrow ? ' (morgen)' : ''}
+                </button>
+              ))}
+              <button onClick={() => void schedule(scheduling, null)} className="py-2.5 rounded-xl text-[13px] font-medium border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)]">
+                Noch offen
+              </button>
+            </div>
+          </div>
+        )}
+      </BottomSheet>
 
       <TodoEditorSheet open={addOpen} mode="create" usedColors={usedColors} onClose={() => setAddOpen(false)} onSave={(value) => void addTodo(value)} />
 

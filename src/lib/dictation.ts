@@ -172,10 +172,6 @@ export function parseDictation(input: string): ParsedTask[] {
     // Tag-Angabe ohne eigene Aufgabe (z. B. "heute:") gilt für die nächsten
   }
 
-  // Waiting-Notiz an den Titel hängen, damit sie nicht verloren geht
-  for (const t of tasks) {
-    if (t.waitingFor) t.title = `${t.title} (wartet auf ${t.waitingFor})`;
-  }
   return tasks;
 }
 

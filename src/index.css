@@ -143,3 +143,19 @@ button {
   .ben-zzz span:nth-child(2) { transform: translate(8px, -18px); }
   .ben-zzz span:nth-child(3) { transform: translate(16px, -36px); }
 }
+
+/* Bens Sprechblase: kleiner Zipfel zu Ben, sanftes Einblenden */
+.ben-bubble::before {
+  content: '';
+  position: absolute;
+  left: -11px;
+  bottom: 10px;
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border-left: 2px solid #303832;
+  border-bottom: 2px solid #303832;
+  transform: rotate(45deg) skew(8deg, 8deg);
+  border-bottom-left-radius: 3px;
+}
+.ben-bubble { animation: ben-say-in 0.3s ease-out; }

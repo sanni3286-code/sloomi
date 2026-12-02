@@ -2,15 +2,7 @@ import { Plus } from 'lucide-react';
 import { useSettingsStore } from '../store/settingsStore';
 import { TodayCalendarCard } from '../components/calendar/TodayCalendarCard';
 import { AkkuCheck } from '../components/akku/AkkuCheck';
-import { Ben } from '../components/ben/Ben';
 import { publicUrl } from '../lib/publicUrl';
-
-function greeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 11) return 'Guten Morgen';
-  if (hour < 18) return 'Hallo';
-  return 'Guten Abend';
-}
 
 interface TodayPageProps {
   onPlanTasks: () => void;
@@ -22,13 +14,10 @@ export function TodayPage({ onPlanTasks }: TodayPageProps) {
   return (
     <div className="flex flex-col flex-1 pb-24">
       <div className="px-5 pt-6 safe-top flex flex-col items-center text-center gap-2">
-        <img src={publicUrl('logo.png')} alt="Kopf trifft Welt" className="w-full max-w-[280px] mb-6" />
-        <Ben pose="idle" size={230} className="mt-4" />
-        <h1 className="text-[26px] font-semibold text-[var(--color-text)]">{greeting()}</h1>
-        <p className="text-[14px] text-[var(--color-text-muted)]">Was steht heute an?</p>
+        <img src={publicUrl('logo.png')} alt="Kopf trifft Welt" className="w-full max-w-[200px] mt-2" />
       </div>
 
-      <div className="px-5 mt-6 flex-1">
+      <div className="px-5 mt-5 flex-1">
         <AkkuCheck />
         {googleCalendarConnected && <TodayCalendarCard />}
 

@@ -4,9 +4,17 @@ import { useSessionStore } from '../../store/sessionStore';
 import { useTodosStore } from '../../store/todosStore';
 import { useCalendarStore } from '../../store/calendarStore';
 import { getOrderedTasks } from '../../lib/selectors';
+import { BenSays } from '../ben/BenSays';
 import { AKKU_LABELS, assessDay, benMessage, formatMinutes, parseEndTime, type AkkuLevel } from '../../lib/akku';
 
 const KEY = 'ktw-akku';
+
+function greeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 11) return 'Guten Morgen';
+  if (hour < 18) return 'Hallo';
+  return 'Guten Abend';
+}
 const todayKey = () => new Date().toISOString().slice(0, 10);
 
 interface Stored {
@@ -76,10 +84,10 @@ export function AkkuCheck() {
 
   if (!stored || editing) {
     return (
-      <div className="rounded-3xl bg-[var(--color-surface)] shadow-[var(--shadow-card)] p-5 mb-4">
-        <h2 className="text-[17px] font-semibold text-[var(--color-text)]">Wie voll ist dein Akku heute?</h2>
-        <p className="text-[13px] text-[var(--color-text-muted)] mt-1">Ben schaut dann, ob dein Plan dazu passt.</p>
-        <div className="grid grid-cols-5 gap-2 mt-4">
+      <div className="mb-4">
+        <BenSays messages={[editing ? 'Wie voll ist dein Akku jetzt?' : `${greeting()}! Wie voll ist dein Akku heute?`]} />
+        <div className="rounded-3xl bg-[var(--color-surface)] shadow-[var(--shadow-card)] p-4 mt-1">
+        <div className="grid grid-cols-5 gap-2">
           {([1, 2, 3, 4, 5] as AkkuLevel[]).map((l) => (
             <button
               key={l}
@@ -112,6 +120,7 @@ export function AkkuCheck() {
             className="rounded-xl bg-[var(--color-surface-raised)] border border-[var(--color-border)] px-3 py-1.5"
           />
         </label>
+        </div>
       </div>
     );
   }
@@ -125,7 +134,7 @@ export function AkkuCheck() {
     events,
   );
   const msg = benMessage(a);
-  const tone = a.status === 'zuviel' ? '#F3E3DE' : a.status === 'knapp' ? '#F5EEDF' : 'var(--color-accent-soft)';
+  const tone = a.status === 'zuviel' ? '#D9A79B' : a.status === 'knapp' ? '#E3C29B' : '#8CBD9D';
   const hasPause = open.some((t) => /pause/i.test(t.title));
 
   const moveToList = async () => {
@@ -139,7 +148,9 @@ export function AkkuCheck() {
   const addPause = () => addTask({ title: 'Pause', durationSeconds: 10 * 60, color: '#8CBD9D', icon: 'Coffee', sound: null });
 
   return (
-    <div className="rounded-3xl bg-[var(--color-surface)] shadow-[var(--shadow-card)] p-5 mb-4">
+    <div className="mb-4">
+      <BenSays messages={[msg.text, ...(msg.tip ? [msg.tip] : [])]} happy={a.status === 'luft' || a.status === 'passt'} />
+      <div className="rounded-3xl bg-[var(--color-surface)] shadow-[var(--shadow-card)] p-4 mt-1">
       <button onClick={() => setEditing(true)} className="flex items-center gap-3 w-full text-left">
         <Battery level={stored.level} />
         <span className="flex-1 text-[14px] text-[var(--color-text)]">
@@ -148,11 +159,8 @@ export function AkkuCheck() {
         <span className="text-[12px] text-[var(--color-text-faint)]">ändern</span>
       </button>
 
-      <div className="mt-3 rounded-2xl p-3.5" style={{ background: tone }}>
-        <p className="text-[14px] leading-snug text-[#303832]">
-          <b>Ben:</b> {msg.text}
-        </p>
-        {msg.tip && <p className="text-[13px] leading-snug text-[#5E625C] mt-2">{msg.tip}</p>}
+      <div className="mt-3 h-1.5 rounded-full overflow-hidden bg-[var(--color-surface-raised)]" aria-hidden>
+        <div className="h-full rounded-full" style={{ width: `${Math.min(100, a.capacityMin ? (a.plannedMin / a.capacityMin) * 100 : 0)}%`, background: tone }} />
       </div>
 
       <div className="flex justify-between text-[12px] text-[var(--color-text-muted)] mt-3 px-1">
@@ -182,6 +190,7 @@ export function AkkuCheck() {
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }

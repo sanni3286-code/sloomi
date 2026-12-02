@@ -103,7 +103,7 @@ export function benMessage(a: AkkuAssessment): { text: string; tip: string | nul
   let text: string;
   switch (a.status) {
     case 'empty':
-      text = `Bei deinem Akku sind heute gut ${fmt(a.capacityMin)} Aufgaben drin. Der Rest ist Puffer für Pausen und Unvorhergesehenes.`;
+      text = `Bei deinem Akku sind heute gut ${fmt(a.capacityMin)} Aufgaben drin.`;
       break;
     case 'luft':
       text = 'Das passt gut. Du hast heute sogar noch etwas Luft.';
@@ -122,7 +122,9 @@ export function benMessage(a: AkkuAssessment): { text: string; tip: string | nul
     ? 'Dein Akku ist niedrig. Mach heute einen leichten Tag: nur das Nötigste. Und wenn es geht, 15 Minuten raus ans Tageslicht.'
     : a.status === 'knapp' || a.status === 'zuviel'
       ? 'Was nicht dringend ist, darf in die Sammelliste. Das ist kein Scheitern, sondern Planung.'
-      : null;
+      : a.status === 'empty'
+        ? 'Der Rest ist Puffer für Pausen und Unvorhergesehenes.'
+        : null;
   return { text, tip };
 }
 

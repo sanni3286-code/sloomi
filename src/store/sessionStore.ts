@@ -21,6 +21,7 @@ import type { Session, SessionTask, SoundId, TaskTemplate } from '../types/model
 
 export interface DraftTaskInput {
   title: string;
+  priority?: 'A' | 'B' | 'C' | null;
   durationSeconds: number;
   color: string;
   icon: string;
@@ -38,7 +39,7 @@ interface SessionState {
   ensureDraft: () => Promise<Session>;
   addTask: (input: DraftTaskInput) => Promise<void>;
   addTemplatesToDraft: (planId: string, templates: TaskTemplate[]) => Promise<void>;
-  updateTask: (id: string, patch: Partial<Pick<SessionTask, 'title' | 'durationSeconds' | 'color' | 'icon' | 'sound'>>) => Promise<void>;
+  updateTask: (id: string, patch: Partial<Pick<SessionTask, 'title' | 'priority' | 'durationSeconds' | 'color' | 'icon' | 'sound'>>) => Promise<void>;
   removeTask: (id: string) => Promise<void>;
   reorderUpcoming: (orderedIds: string[]) => Promise<void>;
   setTargetTime: (date: Date | null) => Promise<void>;
@@ -145,6 +146,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       sessionId: session.id,
       sourceTaskId: null,
       title: input.title,
+      priority: input.priority ?? null,
       durationSeconds: input.durationSeconds,
       color: input.color,
       icon: input.icon,

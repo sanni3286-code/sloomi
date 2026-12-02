@@ -170,7 +170,21 @@ function routine() {
   };
 }
 
-for (const [name, fn] of Object.entries({ idle, planning: planningStand, running, paused, completed, routine })) {
+// 7 bust: Brustbild für die Sprechblase (Heute-Seite) — sprechen, blinzeln
+function bust() {
+  const SX = 150, SC = .62, sy = 62;
+  const arms = sleeveTube('M-118 176 C -140 230 -146 300 -140 380', 42, SB) + sleeveTube('M118 176 C 140 230 146 300 140 380', 42, SB);
+  const fig = (f) => seated({ x: SX, y: sy, s: SC, shirt: SB, pants: PB, noLegs: true, face: face(f), arms, lean: 0, headDy: 40 });
+  return {
+    w: 300, h: 224,
+    frames: {
+      '': fig({}), blink: fig({ eyes: 'closed' }),
+      talk: fig({ mouth: 'open' }), talk2: fig({ mouth: 'oh' }), happy: fig({ eyes: 'happy', mouth: 'grin' }),
+    },
+  };
+}
+
+for (const [name, fn] of Object.entries({ idle, planning: planningStand, running, paused, completed, routine, bust })) {
   const { w, h, frames } = fn();
   for (const [v, body] of Object.entries(frames)) {
     const file = v ? `${name}-${v}.svg` : `${name}.svg`;

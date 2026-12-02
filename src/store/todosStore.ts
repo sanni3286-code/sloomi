@@ -11,6 +11,7 @@ export interface TodoInput {
   weekday: Weekday | null;
   priority?: 'A' | 'B' | 'C' | null;
   waiting?: boolean;
+  waitingFor?: string | null;
 }
 
 interface TodosState {

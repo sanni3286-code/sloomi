@@ -11,6 +11,7 @@ export interface TaskListItem {
   icon: string;
   color: string;
   durationSeconds: number;
+  priority?: 'A' | 'B' | 'C' | null;
   status: RowStatusVariant;
   expectedTime?: Date;
   draggable: boolean;
@@ -55,6 +56,7 @@ function SortableItem({
       icon={item.icon}
       color={item.color}
       durationLabel={formatDurationMin(item.durationSeconds)}
+      priority={item.priority}
       timeLabel={item.expectedTime ? formatClock(item.expectedTime) : undefined}
       status={item.status}
       onTap={() => onTapItem(item.id)}
@@ -105,6 +107,7 @@ export function TaskList({ items, onReorderDraggable, onTapItem, onDeleteItem, d
                 icon={item.icon}
                 color={item.color}
                 durationLabel={formatDurationMin(item.durationSeconds)}
+                priority={item.priority}
                 timeLabel={item.expectedTime ? formatClock(item.expectedTime) : undefined}
                 status={item.status}
                 onTap={() => onTapItem(item.id)}
@@ -116,6 +119,7 @@ export function TaskList({ items, onReorderDraggable, onTapItem, onDeleteItem, d
               icon={item.icon}
               color={item.color}
               durationLabel={formatDurationMin(item.durationSeconds)}
+              priority={item.priority}
               timeLabel={item.expectedTime ? formatClock(item.expectedTime) : undefined}
               status={item.status}
               onTap={() => onTapItem(item.id)}

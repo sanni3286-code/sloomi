@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Check, GripVertical, X } from 'lucide-react';
 import { getIconComponent } from '../../lib/iconLibrary';
 import { getContrastColor } from '../../lib/contrastColor';
+import { PriorityBadge } from './PriorityControls';
 
 export type RowStatusVariant = 'done' | 'current' | 'upcoming' | 'skipped';
 
@@ -10,6 +11,7 @@ interface TaskRowProps {
   icon: string;
   color: string;
   durationLabel: string;
+  priority?: 'A' | 'B' | 'C' | null;
   timeLabel?: string;
   status: RowStatusVariant;
   onTap?: () => void;
@@ -23,6 +25,7 @@ export function TaskRow({
   icon,
   color,
   durationLabel,
+  priority,
   timeLabel,
   status,
   onTap,
@@ -74,7 +77,10 @@ export function TaskRow({
           >
             {title}
           </span>
-          <span className="block text-[13px] text-[var(--color-text-muted)]">{durationLabel}</span>
+          <span className="flex items-center gap-1.5 text-[13px] text-[var(--color-text-muted)]">
+            <PriorityBadge priority={priority} />
+            {durationLabel}
+          </span>
         </span>
 
         {timeLabel && (

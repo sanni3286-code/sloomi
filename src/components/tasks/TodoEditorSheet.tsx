@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PriorityPicker, WaitingField, type Priority } from './PriorityControls';
 import { Trash2 } from 'lucide-react';
 import { BottomSheet } from '../common/BottomSheet';
 import { Stepper } from '../common/Stepper';
@@ -30,6 +31,9 @@ const EMPTY: TodoInput = {
   color: DEFAULT_TASK_COLOR,
   icon: 'ListTodo',
   weekday: null,
+  priority: null,
+  waiting: false,
+  waitingFor: null,
 };
 
 export function TodoEditorSheet({ open, mode, initial, usedColors, onClose, onSave, onDelete }: TodoEditorSheetProps) {
@@ -39,6 +43,9 @@ export function TodoEditorSheet({ open, mode, initial, usedColors, onClose, onSa
   const [color, setColor] = useState(initial?.color ?? EMPTY.color);
   const [icon, setIcon] = useState(initial?.icon ?? EMPTY.icon);
   const [weekday, setWeekday] = useState<Weekday | null>(initial?.weekday ?? null);
+  const [priority, setPriority] = useState<Priority | null>(initial?.priority ?? null);
+  const [waiting, setWaiting] = useState(initial?.waiting ?? false);
+  const [waitingFor, setWaitingFor] = useState(initial?.waitingFor ?? '');
   const [iconTouched, setIconTouched] = useState(mode === 'edit');
   const [colorTouched, setColorTouched] = useState(mode === 'edit');
   const [durationTouched, setDurationTouched] = useState(mode === 'edit');
@@ -51,6 +58,9 @@ export function TodoEditorSheet({ open, mode, initial, usedColors, onClose, onSa
     setColor(initial?.color ?? EMPTY.color);
     setIcon(initial?.icon ?? EMPTY.icon);
     setWeekday(initial?.weekday ?? null);
+    setPriority(initial?.priority ?? null);
+    setWaiting(initial?.waiting ?? false);
+    setWaitingFor(initial?.waitingFor ?? '');
     setIconTouched(mode === 'edit');
     setColorTouched(mode === 'edit');
     setDurationTouched(mode === 'edit');
@@ -70,7 +80,7 @@ export function TodoEditorSheet({ open, mode, initial, usedColors, onClose, onSa
   function handleSave() {
     const trimmed = title.trim();
     if (!trimmed) return;
-    const value: TodoInput = { title: trimmed, durationSeconds, color, icon, weekday };
+    const value: TodoInput = { title: trimmed, durationSeconds, color, icon, weekday, priority, waiting, waitingFor: waiting ? waitingFor.trim() || null : null };
     recordIconUsage(icon);
     void usePreferencesStore.getState().recordUsage(trimmed, {
       icon,
@@ -108,7 +118,7 @@ export function TodoEditorSheet({ open, mode, initial, usedColors, onClose, onSa
           </div>
 
           <div>
-            <h3 className="text-[13px] font-medium text-[var(--color-text-muted)] mb-3 text-center">Wochentag (optional)</h3>
+            <h3 className="text-[13px] font-medium text-[var(--color-text-muted)] mb-3 text-center">Wann? (optional)</h3>
             <div className="flex flex-wrap justify-center gap-2">
               <button
                 type="button"
@@ -120,7 +130,7 @@ export function TodoEditorSheet({ open, mode, initial, usedColors, onClose, onSa
                   borderColor: weekday === null ? 'var(--color-accent)' : 'var(--color-border)',
                 }}
               >
-                Kein Tag
+                Noch offen
               </button>
               {WEEKDAYS.map((day) => (
                 <button
@@ -139,6 +149,10 @@ export function TodoEditorSheet({ open, mode, initial, usedColors, onClose, onSa
               ))}
             </div>
           </div>
+
+          <PriorityPicker value={priority} onChange={setPriority} />
+
+          <WaitingField waiting={waiting} waitingFor={waitingFor} onChange={(w, f) => { setWaiting(w); setWaitingFor(f); }} />
 
           <div>
             <h3 className="text-[13px] font-medium text-[var(--color-text-muted)] mb-3 text-center">Dauer</h3>

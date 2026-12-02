@@ -50,6 +50,7 @@ export function TasksPage() {
     icon: t.icon,
     color: t.color,
     durationSeconds: t.durationSeconds,
+    priority: t.priority ?? null,
     status: 'upcoming',
     expectedTime: schedule.byId.get(t.id)?.expectedEnd,
     draggable: true,

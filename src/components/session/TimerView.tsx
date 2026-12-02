@@ -84,6 +84,7 @@ export function TimerView() {
       icon: t.icon,
       color: t.color,
       durationSeconds: t.durationSeconds,
+      priority: t.priority ?? null,
       status,
       expectedTime:
         t.status === 'completed' && t.completedAt
@@ -287,7 +288,7 @@ export function TimerView() {
 
       <BottomSheet open={confirmEnd} onClose={() => setConfirmEnd(false)} title="Session beenden?">
         <p className="text-[14px] text-[var(--color-text-muted)] mb-4">
-          Der laufende Ablauf wird beendet. Dein gespeicherter Plan bleibt unverändert.
+          Der laufende Ablauf wird beendet. Deine gespeicherten Routinen bleiben unverändert.
         </p>
         <div className="flex gap-3">
           <Button variant="secondary" className="flex-1" onClick={() => setConfirmEnd(false)}>
