@@ -12,6 +12,7 @@ import { formatClock } from '../../lib/format';
 import { getIconComponent } from '../../lib/iconLibrary';
 import { unlockAudio } from '../../lib/sound';
 import { PriorityBadge } from '../tasks/PriorityControls';
+import { isSelfCareTitle, selfCareFor } from '../../lib/selfcare';
 
 const KEY = 'ktw-akku';
 
@@ -28,6 +29,8 @@ interface Stored {
   end: string;
   /** Vorschlag heute abgelehnt */
   dismissed?: boolean;
+  /** Selbstfürsorge-Vorschlag heute abgelehnt */
+  selfcareDismissed?: boolean;
 }
 
 function load(): Stored | null {
@@ -87,7 +90,7 @@ export function AkkuCheck({ onPlanTasks }: { onPlanTasks: () => void }) {
   const open = useMemo(() => getOrderedTasks(tasks).filter((t) => t.status === 'idle' || t.status === 'running' || t.status === 'paused'), [tasks]);
 
   const choose = (level: AkkuLevel) => {
-    const v = { date: todayKey(), level, end: endInput, dismissed: false };
+    const v = { date: todayKey(), level, end: endInput, dismissed: false, selfcareDismissed: false };
     save(v);
     setStored(v);
     setEditing(false);
@@ -185,6 +188,21 @@ export function AkkuCheck({ onPlanTasks }: { onPlanTasks: () => void }) {
     setStored(v);
   };
   const schedule = computePlanningSchedule(now, open);
+  // Selbstfürsorge: bei wenig Akku, knappem Plan oder langem Tag einen kleinen Baustein vorschlagen
+  const hasSelfCare = open.some((t) => isSelfCareTitle(t.title));
+  const wantsSelfCare = stored.level <= 2 || a.status === 'knapp' || a.status === 'zuviel' || a.plannedMin >= 120;
+  const selfCare = wantsSelfCare && !hasSelfCare && !stored.selfcareDismissed ? selfCareFor(stored.level, a.freeMin) : [];
+  const addSelfCare = (title: string, minutes: number, icon: string) =>
+    addTask({ title, durationSeconds: minutes * 60, color: '#8CBD9D', icon, sound: null });
+  const dismissSelfCare = () => {
+    const v = { ...stored, selfcareDismissed: true };
+    save(v);
+    setStored(v);
+  };
+  const tipLine = selfCare.length > 0
+    ? (stored.level <= 2 ? 'Dein Akku ist niedrig. Magst du dir heute bewusst etwas Gutes einplanen?' : 'Plan dir zwischendurch auch etwas für dich ein. Das ist kein Luxus, sondern Pflege für deinen Akku.')
+    : msg.tip;
+
   const benLines = [
     msg.text,
     ...(suggestion.length > 0
@@ -192,7 +210,7 @@ export function AkkuCheck({ onPlanTasks }: { onPlanTasks: () => void }) {
       : open.length === 0 && todos.filter((t) => !t.completed).length === 0
         ? ['Deine Sammelliste ist leer. Diktier mir einfach, was ansteht.']
         : []),
-    ...(msg.tip ? [msg.tip] : []),
+    ...(tipLine ? [tipLine] : []),
   ];
 
   return (
@@ -239,6 +257,37 @@ export function AkkuCheck({ onPlanTasks }: { onPlanTasks: () => void }) {
         </div>
       )}
       </div>
+
+      {selfCare.length > 0 && (
+        <div className="rounded-3xl bg-[var(--color-accent-soft)] p-4 mt-3">
+          <h3 className="text-[15px] font-semibold text-[#303832]">Etwas für dich</h3>
+          <p className="text-[12px] text-[#5E625C] mt-0.5">Antippen, dann kommt es in deinen Plan für heute.</p>
+          <div className="flex flex-col gap-2 mt-3">
+            {selfCare.map((sc) => {
+              const Icon = getIconComponent(sc.icon);
+              return (
+                <button
+                  key={sc.title}
+                  onClick={() => void addSelfCare(sc.title, sc.minutes, sc.icon)}
+                  className="flex items-start gap-3 text-left bg-white/70 rounded-2xl p-2.5 active:scale-[0.99] transition-transform"
+                >
+                  <span className="h-8 w-8 shrink-0 rounded-xl flex items-center justify-center bg-white">
+                    <Icon size={16} color="#5E8A6C" />
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[14px] font-medium text-[#303832]">{sc.title}</span>
+                    <span className="block text-[12px] leading-snug text-[#5E625C]">{sc.why}</span>
+                  </span>
+                  <span className="shrink-0 text-[12px] font-medium text-[#5E8A6C] mt-1">+ {sc.minutes} Min.</span>
+                </button>
+              );
+            })}
+          </div>
+          <button onClick={dismissSelfCare} className="mt-3 text-[12px] text-[#7D7A72]">
+            Heute nicht
+          </button>
+        </div>
+      )}
 
       {suggestion.length > 0 && (
         <div className="rounded-3xl bg-[var(--color-surface)] shadow-[var(--shadow-card)] p-4 mt-3">
