@@ -75,6 +75,10 @@ export interface TodoItem {
   color: string;
   icon: string;
   weekday: Weekday | null;
+  /** Eingeplant für diesen Tag (YYYY-MM-DD); ersetzt den reinen Wochentag */
+  plannedDate?: string | null;
+  /** Bis wann muss es erledigt sein (YYYY-MM-DD) */
+  dueDate?: string | null;
   /** A = dringend+wichtig, B = wichtig/nicht dringend, C = dringend/nicht wichtig */
   priority?: 'A' | 'B' | 'C' | null;
   /** Wartet auf etwas (Antwort, Zwischenschritt) */

@@ -11,12 +11,11 @@ import { TaskList, type TaskListItem } from '../components/tasks/TaskList';
 import { TaskEditorSheet, type TaskEditorValue } from '../components/tasks/TaskEditorSheet';
 import { TodoSection } from '../components/tasks/TodoSection';
 import { DictationSheet } from '../components/tasks/DictationSheet';
-import { WeekView } from '../components/week/WeekView';
 import { Button } from '../components/common/Button';
 import { BottomSheet } from '../components/common/BottomSheet';
 import { unlockAudio } from '../lib/sound';
 
-type TasksView = 'today' | 'todo' | 'week';
+type TasksView = 'today' | 'todo';
 
 export function TasksPage() {
   const tasks = useSessionStore((s) => s.tasks);
@@ -69,7 +68,7 @@ export function TasksPage() {
 
       <div className="px-5 mt-4">
         <div className="flex bg-[var(--color-surface)] rounded-2xl p-1">
-          {(['today', 'todo', 'week'] as const).map((v) => (
+          {(['today', 'todo'] as const).map((v) => (
             <button
               key={v}
               onClick={() => setView(v)}
@@ -79,7 +78,7 @@ export function TasksPage() {
                 color: view === v ? 'var(--color-on-accent)' : 'var(--color-text-muted)',
               }}
             >
-              {v === 'today' ? 'Heute' : v === 'todo' ? 'Sammelliste' : 'Woche'}
+              {v === 'today' ? 'Heute' : 'Sammelliste'}
             </button>
           ))}
         </div>
@@ -96,9 +95,7 @@ export function TasksPage() {
       <DictationSheet open={dictOpen} onClose={() => setDictOpen(false)} defaultDay={view === 'today' ? 'today' : null} />
 
       <div className="px-5 mt-4 flex-1">
-        {view === 'week' ? (
-          <WeekView onReschedule={() => setView('todo')} />
-        ) : view === 'todo' ? (
+        {view === 'todo' ? (
           <TodoSection />
         ) : (
           <>

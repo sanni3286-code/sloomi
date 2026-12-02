@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { DayPicker } from './DayPicker';
+import { plannedKeyOf } from '../../lib/days';
 import { PriorityPicker, WaitingField, type Priority } from './PriorityControls';
 import { Trash2 } from 'lucide-react';
 import { BottomSheet } from '../common/BottomSheet';
@@ -11,8 +13,6 @@ import { usePreferencesStore } from '../../store/preferencesStore';
 import { recordIconUsage } from '../../lib/iconUsage';
 import { DEFAULT_TASK_COLOR } from '../../lib/colorPalette';
 import { DEFAULT_TASK_DURATION_SECONDS } from '../../types/models';
-import type { Weekday } from '../../types/models';
-import { WEEKDAY_SHORT_LABELS, WEEKDAYS } from '../../lib/weekday';
 import type { TodoInput } from '../../store/todosStore';
 
 interface TodoEditorSheetProps {
@@ -42,7 +42,8 @@ export function TodoEditorSheet({ open, mode, initial, usedColors, onClose, onSa
   const [durationSeconds, setDurationSeconds] = useState(initial?.durationSeconds ?? EMPTY.durationSeconds);
   const [color, setColor] = useState(initial?.color ?? EMPTY.color);
   const [icon, setIcon] = useState(initial?.icon ?? EMPTY.icon);
-  const [weekday, setWeekday] = useState<Weekday | null>(initial?.weekday ?? null);
+  const [plannedDate, setPlannedDate] = useState<string | null>(initial ? plannedKeyOf(initial) : null);
+  const [dueDate, setDueDate] = useState<string | null>(initial?.dueDate ?? null);
   const [priority, setPriority] = useState<Priority | null>(initial?.priority ?? null);
   const [waiting, setWaiting] = useState(initial?.waiting ?? false);
   const [waitingFor, setWaitingFor] = useState(initial?.waitingFor ?? '');
@@ -57,7 +58,8 @@ export function TodoEditorSheet({ open, mode, initial, usedColors, onClose, onSa
     setDurationSeconds(initial?.durationSeconds ?? EMPTY.durationSeconds);
     setColor(initial?.color ?? EMPTY.color);
     setIcon(initial?.icon ?? EMPTY.icon);
-    setWeekday(initial?.weekday ?? null);
+    setPlannedDate(initial ? plannedKeyOf(initial) : null);
+    setDueDate(initial?.dueDate ?? null);
     setPriority(initial?.priority ?? null);
     setWaiting(initial?.waiting ?? false);
     setWaitingFor(initial?.waitingFor ?? '');
@@ -80,7 +82,7 @@ export function TodoEditorSheet({ open, mode, initial, usedColors, onClose, onSa
   function handleSave() {
     const trimmed = title.trim();
     if (!trimmed) return;
-    const value: TodoInput = { title: trimmed, durationSeconds, color, icon, weekday, priority, waiting, waitingFor: waiting ? waitingFor.trim() || null : null };
+    const value: TodoInput = { title: trimmed, durationSeconds, color, icon, weekday: null, plannedDate, dueDate, priority, waiting, waitingFor: waiting ? waitingFor.trim() || null : null };
     recordIconUsage(icon);
     void usePreferencesStore.getState().recordUsage(trimmed, {
       icon,
@@ -117,38 +119,9 @@ export function TodoEditorSheet({ open, mode, initial, usedColors, onClose, onSa
             />
           </div>
 
-          <div>
-            <h3 className="text-[13px] font-medium text-[var(--color-text-muted)] mb-3 text-center">Wann? (optional)</h3>
-            <div className="flex flex-wrap justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => setWeekday(null)}
-                className="h-9 px-3 rounded-full text-[13px] font-medium border"
-                style={{
-                  background: weekday === null ? 'var(--color-accent)' : 'var(--color-surface-raised)',
-                  color: weekday === null ? 'var(--color-on-accent)' : 'var(--color-text-muted)',
-                  borderColor: weekday === null ? 'var(--color-accent)' : 'var(--color-border)',
-                }}
-              >
-                Noch offen
-              </button>
-              {WEEKDAYS.map((day) => (
-                <button
-                  key={day}
-                  type="button"
-                  onClick={() => setWeekday(day)}
-                  className="h-9 w-9 rounded-full text-[13px] font-medium border"
-                  style={{
-                    background: weekday === day ? 'var(--color-accent)' : 'var(--color-surface-raised)',
-                    color: weekday === day ? 'var(--color-on-accent)' : 'var(--color-text-muted)',
-                    borderColor: weekday === day ? 'var(--color-accent)' : 'var(--color-border)',
-                  }}
-                >
-                  {WEEKDAY_SHORT_LABELS[day]}
-                </button>
-              ))}
-            </div>
-          </div>
+          <DayPicker title="Wann möchtest du es erledigen?" value={plannedDate} onChange={setPlannedDate} />
+
+          <DayPicker title="Bis wann muss es fertig sein?" hint="optional, z. B. eine Frist" value={dueDate} onChange={setDueDate} noneLabel="Keine Frist" />
 
           <PriorityPicker value={priority} onChange={setPriority} />
 

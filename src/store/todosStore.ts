@@ -9,6 +9,8 @@ export interface TodoInput {
   color: string;
   icon: string;
   weekday: Weekday | null;
+  plannedDate?: string | null;
+  dueDate?: string | null;
   priority?: 'A' | 'B' | 'C' | null;
   waiting?: boolean;
   waitingFor?: string | null;

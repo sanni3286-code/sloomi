@@ -16,6 +16,8 @@ export interface ParsedTask {
   durationSeconds: number | null;
   priority: Priority | null;
   day: ParsedDay;
+  /** Frist („bis Freitag“) */
+  due: ParsedDay;
   waiting: boolean;
   waitingFor: string | null;
 }
@@ -46,6 +48,12 @@ type Matcher = { re: RegExp; make: (m: RegExpExecArray) => Omit<Attr, 'start' | 
 const dur = (sec: number) => ({ apply: (t: ParsedTask) => { t.durationSeconds = sec; } });
 const prio = (p: Priority) => ({ apply: (t: ParsedTask) => { t.priority = p; } });
 const day = (d: ParsedDay) => ({ day: d, apply: (t: ParsedTask) => { t.day = d; } });
+const due = (d: ParsedDay) => ({ apply: (t: ParsedTask) => { t.due = d; } });
+const DAY_WORD: [RegExp, () => ParsedDay][] = [
+  [/übermorgen/, () => { const x = new Date(); x.setDate(x.getDate() + 2); return ((x.getDay() + 6) % 7) as ParsedDay; }],
+  [/morgen/, () => 'tomorrow'], [/heute/, () => 'today'],
+  ...WEEKDAYS.map(([re, d]): [RegExp, () => ParsedDay] => [re, () => d]),
+];
 
 // Reihenfolge wichtig: längere/spezifischere Muster zuerst.
 const MATCHERS: Matcher[] = [
@@ -66,11 +74,13 @@ const MATCHERS: Matcher[] = [
   { re: /\bnicht\s+(?:so\s+)?(?:dringend|eilig)\b/g, make: () => prio('B') },
   { re: /\bdringend\b|\beilig\b/g, make: () => prio('A') },
   { re: /\bwichtig\b/g, make: () => prio('B') },
+  // Fristen: „bis Freitag“, „bis spätestens morgen“
+  { re: /\bbis\s+(?:zum\s+|spätestens\s+|allerspätestens\s+)?(übermorgen|morgen|heute|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonnabend|sonntag)\b/g, make: (m) => due((DAY_WORD.find(([re]) => re.test(m[1]))?.[1] ?? (() => null))()) },
   // Tage
   { re: /\bübermorgen\b/g, make: () => { const d = new Date(); d.setDate(d.getDate() + 2); return day(((d.getDay() + 6) % 7) as ParsedDay); } },
   { re: /\bmorgen\b/g, make: () => day('tomorrow') },
   { re: /\bheute\b/g, make: () => day('today') },
-  ...WEEKDAYS.map(([re, d]): Matcher => ({ re: new RegExp(`\\b(?:am\\s+|bis\\s+)?${re.source}\\b`, 'g'), make: () => day(d) })),
+  ...WEEKDAYS.map(([re, d]): Matcher => ({ re: new RegExp(`\\b(?:am\\s+)?${re.source}\\b`, 'g'), make: () => day(d) })),
 ];
 
 // Am Anfang/Ende eines Textstücks entfernte Füllwörter (nie mitten im Titel).
@@ -136,7 +146,7 @@ export function parseDictation(input: string): ParsedTask[] {
     let pending: Attr[] = [];
     let pos = 0;
     const startTask = (title: string) => {
-      current = { title, durationSeconds: null, priority: null, day: carryDay, waiting: false, waitingFor: null };
+      current = { title, durationSeconds: null, priority: null, day: carryDay, due: null, waiting: false, waitingFor: null };
       tasks.push(current);
       currentHasAttr = false;
       for (const p of pending) { p.apply(current); currentHasAttr = true; }

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { fetchTodaysEvents, fetchUpcomingEvents, fetchWeekEvents, requestAccessToken, type CalendarEvent } from '../lib/googleCalendar';
+import { clearSavedToken, loadSavedToken, fetchTodaysEvents, fetchUpcomingEvents, fetchWeekEvents, requestAccessToken, type CalendarEvent } from '../lib/googleCalendar';
 import { useSettingsStore } from './settingsStore';
 
 interface CalendarState {
@@ -8,6 +8,9 @@ interface CalendarState {
   upcomingEvents: CalendarEvent[];
   /** Termine der aktuellen Woche (Mo–So) */
   weekEvents: CalendarEvent[];
+  /** angezeigte Woche relativ zu heute (0 = diese Woche) */
+  weekOffset: number;
+  setWeekOffset: (offset: number) => Promise<void>;
   loading: boolean;
   /** true, wenn zuvor verbunden, die stille Reauthentifizierung beim Laden aber fehlschlug. */
   needsReconnect: boolean;
@@ -24,6 +27,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
   events: [],
   upcomingEvents: [],
   weekEvents: [],
+  weekOffset: 0,
   loading: false,
   needsReconnect: false,
   error: null,
@@ -41,6 +45,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
   },
 
   disconnect: () => {
+    clearSavedToken();
     set({ accessToken: null, events: [], upcomingEvents: [], weekEvents: [], needsReconnect: false, error: null });
     void useSettingsStore.getState().update({ googleCalendarConnected: false });
   },
@@ -48,6 +53,12 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
   trySilentReconnect: async () => {
     const wasConnected = useSettingsStore.getState().settings.googleCalendarConnected;
     if (!wasConnected) return;
+    const saved = loadSavedToken();
+    if (saved) {
+      set({ accessToken: saved, needsReconnect: false });
+      await get().refresh();
+      return;
+    }
     set({ loading: true });
     try {
       const token = await requestAccessToken(true);
@@ -55,6 +66,17 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
       await get().refresh();
     } catch {
       set({ loading: false, needsReconnect: true });
+    }
+  },
+
+  setWeekOffset: async (offset) => {
+    set({ weekOffset: offset });
+    const token = get().accessToken;
+    if (!token) return;
+    try {
+      set({ weekEvents: await fetchWeekEvents(token, offset) });
+    } catch {
+      /* Woche bleibt leer */
     }
   },
 
@@ -66,7 +88,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
       const [events, upcomingEvents, weekEvents] = await Promise.all([
         fetchTodaysEvents(token),
         fetchUpcomingEvents(token),
-        fetchWeekEvents(token).catch(() => [] as CalendarEvent[]),
+        fetchWeekEvents(token, get().weekOffset).catch(() => [] as CalendarEvent[]),
       ]);
       set({ events, upcomingEvents, weekEvents, loading: false });
     } catch (err) {

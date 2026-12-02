@@ -64,13 +64,45 @@ export async function requestAccessToken(silent: boolean): Promise<string> {
       client_id: GOOGLE_CLIENT_ID,
       scope: SCOPE,
       callback: (resp) => {
-        if (resp.access_token) resolve(resp.access_token);
+        if (resp.access_token) {
+          saveToken(resp.access_token, (resp as { expires_in?: number }).expires_in ?? 3600);
+          resolve(resp.access_token);
+        }
         else reject(new Error(resp.error ?? 'Kein Zugriffstoken erhalten.'));
       },
       error_callback: (err) => reject(new Error(err.type ?? 'Anmeldung abgebrochen.')),
     });
-    client.requestAccessToken(silent ? { prompt: 'none' } : undefined);
+    // prompt '' = nur bei Bedarf fragen; bei bestehender Zustimmung schließt das Fenster sofort wieder
+    client.requestAccessToken(silent ? { prompt: 'none' } : { prompt: '' });
   });
+}
+
+// Token bis kurz vor Ablauf merken, damit nicht bei jedem Öffnen neu verbunden werden muss.
+const TOKEN_KEY = 'ktw-gcal-token';
+function saveToken(token: string, expiresIn: number) {
+  try {
+    localStorage.setItem(TOKEN_KEY, JSON.stringify({ token, exp: Date.now() + (expiresIn - 120) * 1000 }));
+  } catch {
+    /* ohne Speicher: dann nur für diese Sitzung */
+  }
+}
+/** Gespeichertes, noch gültiges Token (oder null) */
+export function loadSavedToken(): string | null {
+  try {
+    const raw = localStorage.getItem(TOKEN_KEY);
+    if (!raw) return null;
+    const { token, exp } = JSON.parse(raw) as { token: string; exp: number };
+    return Date.now() < exp ? token : null;
+  } catch {
+    return null;
+  }
+}
+export function clearSavedToken() {
+  try {
+    localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* egal */
+  }
 }
 
 interface RawEvent {
@@ -146,10 +178,10 @@ export async function fetchUpcomingEvents(accessToken: string, maxResults = 2): 
 }
 
 /** Termine der aktuellen Woche (Montag 0:00 bis Sonntag 23:59), für die Wochenübersicht. */
-export async function fetchWeekEvents(accessToken: string): Promise<CalendarEvent[]> {
+export async function fetchWeekEvents(accessToken: string, weekOffset = 0): Promise<CalendarEvent[]> {
   const start = new Date();
   start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7) + weekOffset * 7);
   const end = new Date(start);
   end.setDate(end.getDate() + 7);
 

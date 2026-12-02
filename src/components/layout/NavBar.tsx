@@ -1,6 +1,6 @@
-import { CalendarDays, ListChecks, ListTodo, Settings } from 'lucide-react';
+import { CalendarDays, Home, ListChecks, ListTodo, Settings } from 'lucide-react';
 
-export type NavTab = 'today' | 'tasks' | 'plans' | 'settings';
+export type NavTab = 'today' | 'calendar' | 'tasks' | 'plans' | 'settings';
 
 interface NavBarProps {
   active: NavTab;
@@ -8,7 +8,8 @@ interface NavBarProps {
 }
 
 const TABS: { id: NavTab; label: string; icon: typeof CalendarDays }[] = [
-  { id: 'today', label: 'Heute', icon: CalendarDays },
+  { id: 'today', label: 'Start', icon: Home },
+  { id: 'calendar', label: 'Kalender', icon: CalendarDays },
   { id: 'tasks', label: 'Aufgaben', icon: ListTodo },
   { id: 'plans', label: 'Routinen', icon: ListChecks },
   { id: 'settings', label: 'Einstellungen', icon: Settings },

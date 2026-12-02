@@ -8,6 +8,7 @@ import { useSessionStore } from '../../store/sessionStore';
 import { useTodosStore } from '../../store/todosStore';
 import { formatDurationLong } from '../../lib/format';
 import { WEEKDAY_SHORT_LABELS } from '../../lib/weekday';
+import { dayLabel, nextWeekdayKey, todayKey, tomorrowKey } from '../../lib/days';
 import type { Weekday } from '../../types/models';
 
 interface Props {
@@ -47,7 +48,8 @@ const DAY_OPTIONS: { value: string; label: string }[] = [
 ];
 const dayToValue = (d: ParsedDay) => (d === null ? 'none' : String(d));
 const valueToDay = (v: string): ParsedDay => (v === 'none' ? null : v === 'today' || v === 'tomorrow' ? v : (Number(v) as ParsedDay));
-const todayWeekday = (offset: number) => (((new Date().getDay() + 6 + offset) % 7) as Weekday);
+/** Gesprochener Tag → echtes Datum (Wochentage = nächstes Vorkommen) */
+const dayToKey = (d: ParsedDay): string | null => (d === null ? null : d === 'today' ? todayKey() : d === 'tomorrow' ? tomorrowKey() : nextWeekdayKey(d as Weekday));
 
 const EXAMPLE = 'Heute noch staubsaugen, 20 Minuten. Dann Wäsche aufhängen, 10 Minuten. Und die Steuer-Mail, wichtig und dringend, eine halbe Stunde.';
 
@@ -129,8 +131,7 @@ export function DictationSheet({ open, onClose, defaultDay }: Props) {
       if (r.day === 'today') {
         await addTask({ ...base, priority: r.priority, sound: null });
       } else {
-        const weekday = r.day === 'tomorrow' ? todayWeekday(1) : r.day === null ? null : (r.day as Weekday);
-        await addTodo({ ...base, weekday, priority: r.priority, waiting: r.waiting, waitingFor: r.waiting ? r.waitingFor : null });
+        await addTodo({ ...base, weekday: null, plannedDate: dayToKey(r.day), dueDate: dayToKey(r.due), priority: r.priority, waiting: r.waiting, waitingFor: r.waiting ? r.waitingFor : null });
       }
     }
     onClose();
@@ -236,6 +237,7 @@ export function DictationSheet({ open, onClose, defaultDay }: Props) {
                       </option>
                     ))}
                   </select>
+                  {r.due !== null && <span className="text-[12px] px-1.5 rounded-md bg-[#F1D9D2] text-[#8A4B3E]">bis {dayLabel(dayToKey(r.due)!)}</span>}
                   <label className="flex items-center gap-1 text-[var(--color-text-muted)]">
                     <input type="checkbox" checked={r.waiting} onChange={(e) => update(r.key, { waiting: e.target.checked })} />
                     ⏳ wartet auf etwas

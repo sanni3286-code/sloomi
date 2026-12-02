@@ -8,6 +8,8 @@ import { useTodosStore } from './store/todosStore';
 import { NavBar, type NavTab } from './components/layout/NavBar';
 import { Onboarding } from './components/onboarding/Onboarding';
 import { TodayPage } from './pages/TodayPage';
+import { CalendarPage } from './pages/CalendarPage';
+import { useCalendarStore } from './store/calendarStore';
 import { TasksPage } from './pages/TasksPage';
 import { PlansPage } from './pages/PlansPage';
 import { SettingsPage } from './pages/SettingsPage';
@@ -45,6 +47,12 @@ export default function App() {
 
   useAppliedTheme();
 
+  // Kalender einmal beim Start verbinden (gemerktes Token oder still erneuern)
+  const trySilentReconnect = useCalendarStore((s) => s.trySilentReconnect);
+  useEffect(() => {
+    if (settingsHydrated) void trySilentReconnect();
+  }, [settingsHydrated, trySilentReconnect]);
+
   if (!settingsHydrated || !sessionHydrated) {
     return <div className="flex-1 flex items-center justify-center" />;
   }
@@ -63,6 +71,7 @@ export default function App() {
         ) : (
           <>
             {tab === 'today' && <TodayPage onPlanTasks={() => setTab('tasks')} />}
+            {tab === 'calendar' && <CalendarPage />}
             {tab === 'tasks' && <TasksPage />}
             {tab === 'plans' && <PlansPage />}
             {tab === 'settings' && <SettingsPage />}

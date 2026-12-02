@@ -4,14 +4,14 @@ import { useTodosStore } from '../../store/todosStore';
 import { useSessionStore } from '../../store/sessionStore';
 import { getIconComponent } from '../../lib/iconLibrary';
 import { formatDurationLong } from '../../lib/format';
-import { WEEKDAY_LABELS, WEEKDAY_SHORT_LABELS, WEEKDAYS } from '../../lib/weekday';
+import { dayLabel, plannedKeyOf, todayKey } from '../../lib/days';
+import { DayPicker } from './DayPicker';
 import { BottomSheet } from '../common/BottomSheet';
 import { PriorityBadge, WaitingBadge } from './PriorityControls';
 
 const PRIO_RANK: Record<string, number> = { A: 0, B: 1, C: 2 };
-const tomorrow = ((new Date().getDay() + 7) % 7) as Weekday; // Mo=0 … So=6: (getDay()+6)%7 ist heute, +1 = morgen
 import { TodoEditorSheet } from './TodoEditorSheet';
-import type { TodoItem, Weekday } from '../../types/models';
+import type { TodoItem } from '../../types/models';
 
 export function TodoSection() {
   const todos = useTodosStore((s) => s.todos);
@@ -27,12 +27,12 @@ export function TodoSection() {
   const scheduling = scheduleId ? todos.find((t) => t.id === scheduleId) ?? null : null;
 
   // Einplanen: „Heute“ verschiebt in den Tagesplan, sonst bekommt die Aufgabe einen Tag
-  const schedule = async (todo: TodoItem, target: 'today' | Weekday | null) => {
-    if (target === 'today') {
+  const schedule = async (todo: TodoItem, target: string | null) => {
+    if (target === todayKey()) {
       await addTaskToToday({ title: todo.title, priority: todo.priority ?? null, durationSeconds: todo.durationSeconds, color: todo.color, icon: todo.icon, sound: null });
       await removeTodo(todo.id);
     } else {
-      await updateTodo(todo.id, { title: todo.title, durationSeconds: todo.durationSeconds, color: todo.color, icon: todo.icon, weekday: target, priority: todo.priority, waiting: todo.waiting, waitingFor: todo.waitingFor });
+      await updateTodo(todo.id, { title: todo.title, durationSeconds: todo.durationSeconds, color: todo.color, icon: todo.icon, weekday: null, plannedDate: target, dueDate: todo.dueDate ?? null, priority: todo.priority, waiting: todo.waiting, waitingFor: todo.waitingFor });
     }
     setScheduleId(null);
   };
@@ -40,21 +40,23 @@ export function TodoSection() {
   const usedColors = todos.map((t) => t.color);
   const editing = editId ? todos.find((t) => t.id === editId) ?? null : null;
 
+  // Gruppen: überfällig, dann nach Datum, zuletzt „noch offen“; innerhalb A vor B vor C
   const groups = useMemo(() => {
-    const byWeekday = new Map<Weekday | null, TodoItem[]>();
+    const today = todayKey();
+    const byKey = new Map<string, TodoItem[]>();
     for (const t of todos) {
-      const list = byWeekday.get(t.weekday) ?? [];
+      const k = plannedKeyOf(t);
+      const key = k === null ? 'none' : k < today && !t.completed ? 'overdue' : k < today ? 'done-past' : k;
+      if (key === 'done-past') continue;
+      const list = byKey.get(key) ?? [];
       list.push(t);
-      list.sort((a, b) => (PRIO_RANK[a.priority ?? ''] ?? 3) - (PRIO_RANK[b.priority ?? ''] ?? 3));
-      byWeekday.set(t.weekday, list);
+      byKey.set(key, list);
     }
-    const ordered: { key: Weekday | null; label: string; items: TodoItem[] }[] = [];
-    for (const day of WEEKDAYS) {
-      const items = byWeekday.get(day);
-      if (items?.length) ordered.push({ key: day, label: WEEKDAY_LABELS[day], items });
-    }
-    const unassigned = byWeekday.get(null);
-    if (unassigned?.length) ordered.push({ key: null, label: 'Ohne Tag', items: unassigned });
+    for (const list of byKey.values()) list.sort((a, b) => Number(a.completed) - Number(b.completed) || (PRIO_RANK[a.priority ?? ''] ?? 3) - (PRIO_RANK[b.priority ?? ''] ?? 3));
+    const ordered: { key: string; label: string; items: TodoItem[] }[] = [];
+    if (byKey.get('overdue')?.length) ordered.push({ key: 'overdue', label: 'Nicht geschafft – neu einplanen', items: byKey.get('overdue')! });
+    [...byKey.keys()].filter((k) => k !== 'overdue' && k !== 'none').sort().forEach((k) => ordered.push({ key: k, label: dayLabel(k, true), items: byKey.get(k)! }));
+    if (byKey.get('none')?.length) ordered.push({ key: 'none', label: 'Noch offen', items: byKey.get('none')! });
     return ordered;
   }, [todos]);
 
@@ -65,7 +67,7 @@ export function TodoSection() {
       )}
 
       {groups.map((group) => (
-        <div key={group.key ?? 'none'}>
+        <div key={group.key}>
           <h3 className="text-[11px] font-medium uppercase tracking-wide text-[var(--color-text-faint)] mb-2 px-1">
             {group.label}
           </h3>
@@ -100,6 +102,14 @@ export function TodoSection() {
                         <PriorityBadge priority={todo.priority} />
                         {formatDurationLong(todo.durationSeconds)}
                         <WaitingBadge waiting={todo.waiting} waitingFor={todo.waitingFor} />
+                        {todo.dueDate && (
+                          <span
+                            className="px-1.5 py-[1px] rounded-md text-[11px] font-medium"
+                            style={todo.dueDate <= todayKey() && !todo.completed ? { background: '#F1D9D2', color: '#8A4B3E' } : { background: '#F1EEE8', color: '#6B675F' }}
+                          >
+                            bis {dayLabel(todo.dueDate)}
+                          </span>
+                        )}
                       </span>
                     </span>
                   </button>
@@ -132,28 +142,10 @@ export function TodoSection() {
             {scheduling.waiting && (
               <p className="text-[12px] text-[var(--color-text-muted)] -mt-1 mb-1">Hinweis: Diese Aufgabe wartet noch{scheduling.waitingFor ? ` auf ${scheduling.waitingFor}` : ''}.</p>
             )}
-            <button onClick={() => void schedule(scheduling, 'today')} className="py-3 rounded-2xl text-[14px] font-medium bg-[var(--color-accent)] text-[var(--color-on-accent)]">
+            <button onClick={() => void schedule(scheduling, todayKey())} className="py-3 rounded-2xl text-[14px] font-medium bg-[var(--color-accent)] text-[var(--color-on-accent)]">
               Heute – in den Tagesplan
             </button>
-            <div className="grid grid-cols-4 gap-2">
-              {WEEKDAYS.map((d) => (
-                <button
-                  key={d}
-                  onClick={() => void schedule(scheduling, d)}
-                  className="py-2.5 rounded-xl text-[13px] font-medium border"
-                  style={{
-                    background: scheduling.weekday === d ? 'var(--color-accent-soft)' : 'var(--color-surface-raised)',
-                    borderColor: scheduling.weekday === d ? 'var(--color-accent)' : 'var(--color-border)',
-                    color: 'var(--color-text)',
-                  }}
-                >
-                  {WEEKDAY_SHORT_LABELS[d]}{d === tomorrow ? ' (morgen)' : ''}
-                </button>
-              ))}
-              <button onClick={() => void schedule(scheduling, null)} className="py-2.5 rounded-xl text-[13px] font-medium border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)]">
-                Noch offen
-              </button>
-            </div>
+            <DayPicker title="Oder an einem anderen Tag" value={plannedKeyOf(scheduling)} onChange={(k) => void schedule(scheduling, k)} />
           </div>
         )}
       </BottomSheet>
