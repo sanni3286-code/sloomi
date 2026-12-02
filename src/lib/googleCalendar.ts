@@ -144,3 +144,23 @@ export async function fetchUpcomingEvents(accessToken: string, maxResults = 2): 
     }),
   );
 }
+
+/** Termine der aktuellen Woche (Montag 0:00 bis Sonntag 23:59), für die Wochenübersicht. */
+export async function fetchWeekEvents(accessToken: string): Promise<CalendarEvent[]> {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  const end = new Date(start);
+  end.setDate(end.getDate() + 7);
+
+  return fetchEvents(
+    accessToken,
+    new URLSearchParams({
+      timeMin: start.toISOString(),
+      timeMax: end.toISOString(),
+      singleEvents: 'true',
+      orderBy: 'startTime',
+      maxResults: '100',
+    }),
+  );
+}

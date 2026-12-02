@@ -1,11 +1,13 @@
 import { create } from 'zustand';
-import { fetchTodaysEvents, fetchUpcomingEvents, requestAccessToken, type CalendarEvent } from '../lib/googleCalendar';
+import { fetchTodaysEvents, fetchUpcomingEvents, fetchWeekEvents, requestAccessToken, type CalendarEvent } from '../lib/googleCalendar';
 import { useSettingsStore } from './settingsStore';
 
 interface CalendarState {
   accessToken: string | null;
   events: CalendarEvent[];
   upcomingEvents: CalendarEvent[];
+  /** Termine der aktuellen Woche (Mo–So) */
+  weekEvents: CalendarEvent[];
   loading: boolean;
   /** true, wenn zuvor verbunden, die stille Reauthentifizierung beim Laden aber fehlschlug. */
   needsReconnect: boolean;
@@ -21,6 +23,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
   accessToken: null,
   events: [],
   upcomingEvents: [],
+  weekEvents: [],
   loading: false,
   needsReconnect: false,
   error: null,
@@ -38,7 +41,7 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
   },
 
   disconnect: () => {
-    set({ accessToken: null, events: [], upcomingEvents: [], needsReconnect: false, error: null });
+    set({ accessToken: null, events: [], upcomingEvents: [], weekEvents: [], needsReconnect: false, error: null });
     void useSettingsStore.getState().update({ googleCalendarConnected: false });
   },
 
@@ -60,11 +63,12 @@ export const useCalendarStore = create<CalendarState>((set, get) => ({
     if (!token) return;
     set({ loading: true, error: null });
     try {
-      const [events, upcomingEvents] = await Promise.all([
+      const [events, upcomingEvents, weekEvents] = await Promise.all([
         fetchTodaysEvents(token),
         fetchUpcomingEvents(token),
+        fetchWeekEvents(token).catch(() => [] as CalendarEvent[]),
       ]);
-      set({ events, upcomingEvents, loading: false });
+      set({ events, upcomingEvents, weekEvents, loading: false });
     } catch (err) {
       if (err instanceof Error && err.message === 'unauthorized') {
         set({ accessToken: null, loading: false, needsReconnect: true });
