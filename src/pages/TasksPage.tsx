@@ -11,6 +11,8 @@ import { TaskList, type TaskListItem } from '../components/tasks/TaskList';
 import { TaskEditorSheet, type TaskEditorValue } from '../components/tasks/TaskEditorSheet';
 import { TodoSection } from '../components/tasks/TodoSection';
 import { DictationSheet } from '../components/tasks/DictationSheet';
+import { useTodosStore } from '../store/todosStore';
+import { Play } from 'lucide-react';
 import { Button } from '../components/common/Button';
 import { BottomSheet } from '../components/common/BottomSheet';
 import { unlockAudio } from '../lib/sound';
@@ -39,6 +41,7 @@ export function TasksPage() {
   const [targetInput, setTargetInput] = useState('');
 
   const ordered = useMemo(() => getOrderedTasks(tasks), [tasks]);
+  const openTodos = useTodosStore((s) => s.todos.filter((t) => !t.completed).length);
   const schedule = useMemo(() => computePlanningSchedule(new Date(), ordered), [ordered]);
   const total = sumDurations(ordered);
   const usedColors = ordered.map((t) => t.color);
@@ -60,10 +63,12 @@ export function TasksPage() {
 
   return (
     <div className="flex flex-col flex-1 pb-24">
-      <div className="px-5 pt-6 safe-top flex flex-col items-center text-center gap-2">
-        <Ben pose={ordered.length === 0 ? 'idle' : 'planning'} size={150} className="mt-10" />
-        <h1 className="text-[26px] font-semibold text-[var(--color-text)]">Aufgaben</h1>
-        <p className="text-[14px] text-[var(--color-text-muted)]">Deine heutige Planung</p>
+      <div className="px-5 pt-8 safe-top flex items-end gap-3">
+        <Ben pose="planning" size={120} className="shrink-0 -mb-1" />
+        <div className="pb-3">
+          <h1 className="text-[26px] font-semibold text-[var(--color-text)] leading-tight">Aufgaben</h1>
+          <p className="text-[14px] text-[var(--color-text-muted)]">{view === 'today' ? 'Was du heute machst' : 'Alles raus aus dem Kopf'}</p>
+        </div>
       </div>
 
       <div className="px-5 mt-4">
@@ -79,6 +84,7 @@ export function TasksPage() {
               }}
             >
               {v === 'today' ? 'Heute' : 'Sammelliste'}
+              <span className="ml-1.5 text-[12px] opacity-70">{v === 'today' ? ordered.length : openTodos}</span>
             </button>
           ))}
         </div>
@@ -130,48 +136,41 @@ export function TasksPage() {
 
       {view === 'today' && ordered.length > 0 && (
         <div className="px-5 pb-[calc(env(safe-area-inset-bottom)+16px)]">
-          <div className="rounded-3xl bg-[var(--color-surface)] shadow-[var(--shadow-card)] px-5 py-4 flex flex-col items-center">
-            <div className="flex items-center justify-between w-full text-[13px] text-[var(--color-text-muted)]">
-              <span>Gesamt</span>
-              <span className="font-medium text-[var(--color-text)]">{formatDurationLong(total)}</span>
+          <div className="rounded-3xl bg-[var(--color-surface)] shadow-[var(--shadow-card)] px-4 py-3 flex flex-col">
+            <div className="flex items-center justify-between text-[13px] text-[var(--color-text-muted)] px-1">
+              <span>
+                Zusammen <b className="text-[var(--color-text)]">{formatDurationLong(total)}</b>
+              </span>
+              <button
+                className="underline decoration-dotted"
+                onClick={() => {
+                  setTargetInput(session?.targetTime ? new Date(session.targetTime).toTimeString().slice(0, 5) : '');
+                  setTargetOpen(true);
+                }}
+              >
+                {session?.targetTime ? `Ziel ${formatClock(new Date(session.targetTime))}` : 'Zielzeit festlegen'}
+              </button>
             </div>
-            <div className="w-full h-px bg-[var(--color-border)] my-3" />
-            <span className="text-[12px] uppercase tracking-wide text-[var(--color-text-faint)] font-medium">
-              Wenn du jetzt startest — fertig gegen
-            </span>
-            <span className="text-[32px] font-semibold text-[var(--color-text)] tabular-nums mt-1">{formatClock(schedule.finishAt)}</span>
-
-            <button
-              className="text-[13px] text-[var(--color-text-muted)] mt-2 underline decoration-dotted"
-              onClick={() => {
-                setTargetInput(
-                  session?.targetTime
-                    ? new Date(session.targetTime).toTimeString().slice(0, 5)
-                    : '',
-                );
-                setTargetOpen(true);
-              }}
-            >
-              {session?.targetTime ? `Ziel ${formatClock(new Date(session.targetTime))}` : 'Zielzeit festlegen'}
-            </button>
             {targetDelta && (
-              <span className={`text-[13px] mt-1 ${targetDelta.isOverTarget ? 'text-amber-600' : 'text-[var(--color-text-muted)]'}`}>
-                🦥 {targetDelta.isOverTarget
+              <span className={`text-[12px] mt-1 px-1 ${targetDelta.isOverTarget ? 'text-[#8A4B3E]' : 'text-[var(--color-text-muted)]'}`}>
+                {targetDelta.isOverTarget
                   ? `${Math.round(Math.abs(targetDelta.deltaSeconds) / 60)} Min. über deinem Zeitrahmen`
                   : `${Math.round(Math.abs(targetDelta.deltaSeconds) / 60)} Min. Puffer`}
               </span>
             )}
-
-            <Button
-              size="lg"
-              className="w-full mt-4"
+            <button
               onClick={() => {
                 unlockAudio();
                 void startSession();
               }}
+              className="w-full mt-3 pl-2 pr-5 py-2 rounded-full text-[15px] font-semibold bg-[var(--color-accent)] text-[var(--color-on-accent)] flex items-center gap-3 active:scale-[0.98] transition-transform"
             >
-              Start
-            </Button>
+              <span className="h-10 w-10 shrink-0 rounded-full bg-white/85 flex items-center justify-center">
+                <Play size={16} fill="currentColor" strokeWidth={0} className="ml-[3px]" />
+              </span>
+              <span className="flex-1 text-left">Los geht's</span>
+              <span className="text-[13px] font-medium opacity-80">fertig gegen {formatClock(schedule.finishAt)}</span>
+            </button>
           </div>
         </div>
       )}

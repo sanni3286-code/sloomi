@@ -64,8 +64,8 @@ function planningStand() {
   const PEN = '#D8B47A';
   // Klemmbrett von HINTEN gesehen: Ben hält es schräg zu sich, die beschriebene Seite zeigt zu ihm.
   // Oben schaut die Metallklemme über die Kante, am Rand blitzt das Papier hervor.
-  const board = `<path d="M-92 236 L 76 230 L 88 372 L -100 380 Z" fill="${FURN_DARK}" ${K5}/>` +
-    `<path d="M-88 236 L 72 230" stroke="#fff" stroke-width="6" stroke-linecap="round"/>` +
+  const board = `<path d="M-106 232 L 92 226 L 76 372 L -90 378 Z" fill="${FURN_DARK}" ${K5}/>` +
+    `<path d="M-100 232 L 86 226" stroke="#fff" stroke-width="6" stroke-linecap="round"/>` +
     `<rect x="-30" y="218" width="54" height="18" rx="5" fill="#B9B4AC" ${K5}/>`;
   const armL = sleeveTube('M-118 176 C -160 260 -150 340 -100 372', 40, SB) + hand(-92, 374, 40, 1);
   // Stift-Hand: Stift liegt in der Hand, Spitze zeigt in Richtung pen-Winkel
@@ -86,7 +86,7 @@ function planningStand() {
   const fig = (arm, f = {}, o = {}) => stand(X, Y, SC, SB, PB, face({ eyes: 'n', mouth: 'smile', ...f }), (o.behind ? arm + board : board + arm) + armL, { headDy: o.headDy || 0, tilt: o.tilt || 0 });
   const down = (svg) => lookDown(svg);
   return {
-    w: 600, h: 560,
+    w: 600, h: 400,
     frames: {
       '': down(fig(W1, {}, { headDy: 8, tilt: -4, behind: true })),
       write1: down(fig(W2, {}, { headDy: 8, tilt: -4, behind: true })),
@@ -172,11 +172,11 @@ function routine() {
 
 // 7 bust: Brustbild für die Sprechblase (Heute-Seite) — sprechen, blinzeln
 function bust() {
-  const SX = 150, SC = .62, sy = 62;
+  const SX = 150, SC = .62, sy = 86;
   const arms = sleeveTube('M-118 176 C -140 230 -146 300 -140 380', 42, SB) + sleeveTube('M118 176 C 140 230 146 300 140 380', 42, SB);
-  const fig = (f) => seated({ x: SX, y: sy, s: SC, shirt: SB, pants: PB, noLegs: true, face: face(f), arms, lean: 0, headDy: 40 });
+  const fig = (f) => seated({ x: SX, y: sy, s: SC, shirt: SB, pants: PB, noLegs: true, face: face(f), arms, lean: 0, headDy: 6 });
   return {
-    w: 300, h: 224,
+    w: 300, h: 236,
     frames: {
       '': fig({}), blink: fig({ eyes: 'closed' }),
       talk: fig({ mouth: 'open' }), talk2: fig({ mouth: 'oh' }), happy: fig({ eyes: 'happy', mouth: 'grin' }),

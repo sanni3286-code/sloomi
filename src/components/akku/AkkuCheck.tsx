@@ -1,11 +1,17 @@
 import { useMemo, useState } from 'react';
-import { Coffee, MoveRight } from 'lucide-react';
+import { Check, Coffee, MoveRight, Play, Plus } from 'lucide-react';
 import { useSessionStore } from '../../store/sessionStore';
 import { useTodosStore } from '../../store/todosStore';
 import { useCalendarStore } from '../../store/calendarStore';
 import { getOrderedTasks } from '../../lib/selectors';
 import { BenSays } from '../ben/BenSays';
-import { AKKU_LABELS, assessDay, benMessage, formatMinutes, parseEndTime, type AkkuLevel } from '../../lib/akku';
+import { AKKU_LABELS, assessDay, benMessage, formatMinutes, parseEndTime, suggestForToday, type AkkuLevel } from '../../lib/akku';
+import { plannedKeyOf, todayKey, tomorrowKey } from '../../lib/days';
+import { computePlanningSchedule } from '../../lib/scheduleEngine';
+import { formatClock } from '../../lib/format';
+import { getIconComponent } from '../../lib/iconLibrary';
+import { unlockAudio } from '../../lib/sound';
+import { PriorityBadge } from '../tasks/PriorityControls';
 
 const KEY = 'ktw-akku';
 
@@ -15,12 +21,13 @@ function greeting(): string {
   if (hour < 18) return 'Hallo';
   return 'Guten Abend';
 }
-const todayKey = () => new Date().toISOString().slice(0, 10);
 
 interface Stored {
   date: string;
   level: AkkuLevel;
   end: string;
+  /** Vorschlag heute abgelehnt */
+  dismissed?: boolean;
 }
 
 function load(): Stored | null {
@@ -59,7 +66,7 @@ export function Battery({ level, size = 1 }: { level: AkkuLevel; size?: number }
   );
 }
 
-export function AkkuCheck() {
+export function AkkuCheck({ onPlanTasks }: { onPlanTasks: () => void }) {
   const [stored, setStored] = useState<Stored | null>(() => {
     const s = load();
     return s && s.date === todayKey() ? s : null;
@@ -71,12 +78,16 @@ export function AkkuCheck() {
   const removeTask = useSessionStore((s) => s.removeTask);
   const addTask = useSessionStore((s) => s.addTask);
   const addTodo = useTodosStore((s) => s.addTodo);
+  const todos = useTodosStore((s) => s.todos);
+  const removeTodo = useTodosStore((s) => s.removeTodo);
+  const startSession = useSessionStore((s) => s.startSession);
+  const [unchecked, setUnchecked] = useState<string[]>([]);
   const events = useCalendarStore((s) => s.events);
 
   const open = useMemo(() => getOrderedTasks(tasks).filter((t) => t.status === 'idle' || t.status === 'running' || t.status === 'paused'), [tasks]);
 
   const choose = (level: AkkuLevel) => {
-    const v = { date: todayKey(), level, end: endInput };
+    const v = { date: todayKey(), level, end: endInput, dismissed: false };
     save(v);
     setStored(v);
     setEditing(false);
@@ -147,9 +158,46 @@ export function AkkuCheck() {
   };
   const addPause = () => addTask({ title: 'Pause', durationSeconds: 10 * 60, color: '#8CBD9D', icon: 'Coffee', sound: null });
 
+  // Bens Vorschlag aus der Sammelliste: was passt heute noch in den Akku?
+  const minutesLeft = Math.max(0, a.capacityMin - a.plannedMin);
+  const suggestionIds = stored.dismissed
+    ? []
+    : suggestForToday(
+        todos.map((t) => ({ id: t.id, durationSeconds: t.durationSeconds, priority: t.priority, waiting: t.waiting, completed: t.completed, planned: plannedKeyOf(t), dueDate: t.dueDate })),
+        minutesLeft,
+        todayKey(),
+        tomorrowKey(),
+      );
+  const suggestion = suggestionIds.map((id) => todos.find((t) => t.id === id)).filter((t): t is NonNullable<typeof t> => Boolean(t));
+  const chosen = suggestion.filter((t) => !unchecked.includes(t.id));
+  const chosenMin = Math.round(chosen.reduce((sum, t) => sum + t.durationSeconds, 0) / 60);
+  const suggestMin = Math.round(suggestion.reduce((sum, t) => sum + t.durationSeconds, 0) / 60);
+  const acceptSuggestion = async () => {
+    for (const t of chosen) {
+      await addTask({ title: t.title, priority: t.priority ?? null, durationSeconds: t.durationSeconds, color: t.color, icon: t.icon, sound: null });
+      await removeTodo(t.id);
+    }
+    setUnchecked([]);
+  };
+  const dismissSuggestion = () => {
+    const v = { ...stored, dismissed: true };
+    save(v);
+    setStored(v);
+  };
+  const schedule = computePlanningSchedule(now, open);
+  const benLines = [
+    msg.text,
+    ...(suggestion.length > 0
+      ? [`Mein Vorschlag aus deiner Sammelliste: ${suggestion.length === 1 ? 'eine Aufgabe' : suggestion.length + ' Aufgaben'}, zusammen ${formatMinutes(suggestMin)}. Ja oder nein?`]
+      : open.length === 0 && todos.filter((t) => !t.completed).length === 0
+        ? ['Deine Sammelliste ist leer. Diktier mir einfach, was ansteht.']
+        : []),
+    ...(msg.tip ? [msg.tip] : []),
+  ];
+
   return (
     <div className="mb-4">
-      <BenSays messages={[msg.text, ...(msg.tip ? [msg.tip] : [])]} happy={a.status === 'luft' || a.status === 'passt'} />
+      <BenSays messages={benLines} happy={a.status === 'luft' || a.status === 'passt'} />
       <div className="rounded-3xl bg-[var(--color-surface)] shadow-[var(--shadow-card)] p-4 mt-1">
       <button onClick={() => setEditing(true)} className="flex items-center gap-3 w-full text-left">
         <Battery level={stored.level} />
@@ -190,6 +238,88 @@ export function AkkuCheck() {
           )}
         </div>
       )}
+      </div>
+
+      {suggestion.length > 0 && (
+        <div className="rounded-3xl bg-[var(--color-surface)] shadow-[var(--shadow-card)] p-4 mt-3">
+          <h3 className="text-[15px] font-semibold text-[var(--color-text)]">Bens Vorschlag für heute</h3>
+          <div className="flex flex-col gap-2 mt-3">
+            {suggestion.map((t) => {
+              const on = !unchecked.includes(t.id);
+              const Icon = getIconComponent(t.icon);
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => setUnchecked((u) => (on ? [...u, t.id] : u.filter((x) => x !== t.id)))}
+                  className="flex items-center gap-3 text-left"
+                  aria-pressed={on}
+                >
+                  <span className="h-6 w-6 shrink-0 rounded-full border-2 flex items-center justify-center" style={{ borderColor: '#8CBD9D', background: on ? '#8CBD9D' : 'transparent' }}>
+                    {on && <Check size={14} color="white" />}
+                  </span>
+                  <span className="h-7 w-7 shrink-0 rounded-lg flex items-center justify-center" style={{ background: `${t.color}22` }}>
+                    <Icon size={14} color={t.color} />
+                  </span>
+                  <span className="flex-1 min-w-0 text-[14px] text-[var(--color-text)] truncate" style={{ opacity: on ? 1 : 0.5 }}>{t.title}</span>
+                  <PriorityBadge priority={t.priority} compact />
+                  <span className="text-[12px] text-[var(--color-text-muted)] tabular-nums shrink-0">{formatMinutes(Math.round(t.durationSeconds / 60))}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex gap-2 mt-4">
+            <button onClick={dismissSuggestion} className="flex-1 py-2.5 rounded-2xl text-[14px] font-medium bg-[var(--color-surface-raised)] border border-[var(--color-border)] text-[var(--color-text-muted)]">
+              Nein, danke
+            </button>
+            <button onClick={() => void acceptSuggestion()} disabled={chosen.length === 0} className="flex-1 py-2.5 rounded-2xl text-[14px] font-semibold bg-[var(--color-accent)] text-[var(--color-on-accent)] disabled:opacity-50">
+              Ja, einplanen{chosen.length > 0 ? ` (${formatMinutes(chosenMin)})` : ''}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="rounded-3xl bg-[var(--color-surface)] shadow-[var(--shadow-card)] p-4 mt-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-[15px] font-semibold text-[var(--color-text)]">Heute geplant</h3>
+          <button onClick={onPlanTasks} className="flex items-center gap-1 text-[13px] font-medium text-[var(--color-on-accent)]">
+            <Plus size={14} /> Aufgaben
+          </button>
+        </div>
+        {open.length === 0 ? (
+          <p className="text-[13px] text-[var(--color-text-muted)] mt-2">Noch nichts geplant.</p>
+        ) : (
+          <>
+            <div className="flex flex-col gap-2 mt-3">
+              {open.map((t) => {
+                const Icon = getIconComponent(t.icon);
+                const end = schedule.byId.get(t.id)?.expectedEnd;
+                return (
+                  <div key={t.id} className="flex items-center gap-3">
+                    <span className="h-7 w-7 shrink-0 rounded-lg flex items-center justify-center" style={{ background: `${t.color}22` }}>
+                      <Icon size={14} color={t.color} />
+                    </span>
+                    <span className="flex-1 min-w-0 text-[14px] text-[var(--color-text)] truncate">{t.title}</span>
+                    <PriorityBadge priority={t.priority} compact />
+                    <span className="text-[12px] text-[var(--color-text-muted)] tabular-nums shrink-0">{end ? `bis ${formatClock(end)}` : formatMinutes(Math.round(t.durationSeconds / 60))}</span>
+                  </div>
+                );
+              })}
+            </div>
+            <button
+              onClick={() => {
+                unlockAudio();
+                void startSession();
+              }}
+              className="w-full mt-4 pl-2 pr-5 py-2 rounded-full text-[15px] font-semibold bg-[var(--color-accent)] text-[var(--color-on-accent)] flex items-center gap-3 shadow-[var(--shadow-card)] active:scale-[0.98] transition-transform"
+            >
+              <span className="h-10 w-10 shrink-0 rounded-full bg-white/85 flex items-center justify-center">
+                <Play size={16} fill="currentColor" strokeWidth={0} className="ml-[3px]" />
+              </span>
+              <span className="flex-1 text-left">Los geht's</span>
+              <span className="text-[13px] font-medium opacity-80">fertig gegen {formatClock(schedule.finishAt)}</span>
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

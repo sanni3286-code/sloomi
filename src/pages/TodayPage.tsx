@@ -1,4 +1,3 @@
-import { Plus } from 'lucide-react';
 import { AkkuCheck } from '../components/akku/AkkuCheck';
 import { publicUrl } from '../lib/publicUrl';
 
@@ -15,14 +14,7 @@ export function TodayPage({ onPlanTasks }: TodayPageProps) {
       </div>
 
       <div className="px-5 mt-5 flex-1">
-        <AkkuCheck />
-
-        <button
-          onClick={onPlanTasks}
-          className="w-full py-3.5 rounded-2xl border border-dashed border-[var(--color-accent)] text-[var(--color-on-accent)] bg-[var(--color-accent-soft)] text-[14px] font-medium flex items-center justify-center gap-2"
-        >
-          <Plus size={16} /> Aufgaben planen
-        </button>
+        <AkkuCheck onPlanTasks={onPlanTasks} />
       </div>
     </div>
   );

@@ -10,13 +10,13 @@ export const PRIORITY_INFO: Record<Priority, { label: string; short: string; bg:
 };
 
 /** Kleines Etikett in Listen, z. B. „A · dringend“ */
-export function PriorityBadge({ priority }: { priority?: Priority | null }) {
+export function PriorityBadge({ priority, compact = false }: { priority?: Priority | null; compact?: boolean }) {
   if (!priority) return null;
   const p = PRIORITY_INFO[priority];
   return (
-    <span className="inline-flex items-center gap-1 px-1.5 py-[1px] rounded-md text-[11px] font-semibold whitespace-nowrap" style={{ background: p.bg, color: p.fg }}>
+    <span className="inline-flex shrink-0 items-center gap-1 px-1.5 py-[1px] rounded-md text-[11px] font-semibold whitespace-nowrap" style={{ background: p.bg, color: p.fg }} title={p.label}>
       {priority}
-      <span className="font-medium">· {p.short}</span>
+      {!compact && <span className="font-medium">· {p.short}</span>}
     </span>
   );
 }

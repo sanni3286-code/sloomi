@@ -77,8 +77,8 @@ export function TaskRow({
           >
             {title}
           </span>
-          <span className="flex items-center gap-1.5 text-[13px] text-[var(--color-text-muted)]">
-            <PriorityBadge priority={priority} />
+          <span className="flex items-center gap-1.5 text-[13px] text-[var(--color-text-muted)] whitespace-nowrap">
+            <PriorityBadge priority={priority} compact />
             {durationLabel}
           </span>
         </span>

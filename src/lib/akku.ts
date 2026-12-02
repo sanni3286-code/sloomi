@@ -129,3 +129,43 @@ export function benMessage(a: AkkuAssessment): { text: string; tip: string | nul
 }
 
 export { fmt as formatMinutes };
+
+export interface SuggestCandidate {
+  id: string;
+  durationSeconds: number;
+  priority?: 'A' | 'B' | 'C' | null;
+  waiting?: boolean;
+  completed: boolean;
+  /** eingeplanter Tag (YYYY-MM-DD) oder null */
+  planned: string | null;
+  dueDate?: string | null;
+}
+
+/**
+ * Bens Tagesvorschlag: wählt aus der Sammelliste, was heute noch in die freie Kraft passt.
+ * Reihenfolge: liegen gebliebene / für heute eingeplante, Fristen heute/morgen, dann A, B, C, Rest.
+ * Wartende Aufgaben und Aufgaben für einen späteren Tag bleiben außen vor.
+ */
+export function suggestForToday(items: SuggestCandidate[], minutesLeft: number, today: string, tomorrow: string): string[] {
+  const rank = (t: SuggestCandidate) => {
+    if (t.planned !== null && t.planned <= today) return 0;
+    if (t.dueDate && t.dueDate <= today) return 0;
+    if (t.dueDate === tomorrow) return 1;
+    return ({ A: 2, B: 3, C: 4 } as Record<string, number>)[t.priority ?? ''] ?? 5;
+  };
+  const pool = items
+    .filter((t) => !t.completed && !t.waiting && (t.planned === null || t.planned <= today))
+    .map((t, i) => ({ t, i, r: rank(t) }))
+    .sort((a, b) => a.r - b.r || a.i - b.i);
+  const picked: string[] = [];
+  let left = minutesLeft;
+  for (const { t } of pool) {
+    const m = Math.round(t.durationSeconds / 60);
+    if (m <= left) {
+      picked.push(t.id);
+      left -= m;
+    }
+    if (picked.length >= 6 || left < 5) break;
+  }
+  return picked;
+}
