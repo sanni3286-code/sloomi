@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Sloth } from '../sloth/Sloth';
+import { Ben } from '../ben/Ben';
 import { Button } from '../common/Button';
 import { useSettingsStore } from '../../store/settingsStore';
 import { publicUrl } from '../../lib/publicUrl';
@@ -7,7 +7,7 @@ import { publicUrl } from '../../lib/publicUrl';
 const STEPS = [
   { title: 'Plane deinen Ablauf', text: 'Trage die Aufgaben ein, die heute anstehen — in der Reihenfolge, in der du sie erledigen willst.' },
   { title: 'Schätze die Dauer', text: 'Gib für jede Aufgabe an, wie lange du ungefähr brauchst. Mehr nicht.' },
-  { title: 'Sieh, wann du fertig bist', text: 'sloomi berechnet automatisch, wann jede Aufgabe dran ist — und wann alles erledigt ist.' },
+  { title: 'Sieh, wann du fertig bist', text: 'Die App berechnet automatisch, wann jede Aufgabe dran ist — und wann alles erledigt ist.' },
 ];
 
 const TOTAL_STEPS = STEPS.length + 1;
@@ -23,14 +23,14 @@ export function Onboarding() {
       <div className="flex-1 flex flex-col items-center justify-center text-center gap-6">
         {isWelcome ? (
           <>
-            <img src={publicUrl('logo.png')} alt="sloomi – your time. your pace." className="w-full max-w-[340px]" />
+            <img src={publicUrl('logo.png')} alt="Kopf trifft Welt" className="w-full max-w-[340px]" />
             <p className="text-[15px] text-[var(--color-text-muted)] leading-relaxed max-w-[320px]">
               Dein ruhiger Begleiter durch den Tag — plane, starte den Timer, sieh jederzeit, wann du fertig bist.
             </p>
           </>
         ) : (
           <>
-            <Sloth state={step === TOTAL_STEPS - 1 ? 'completed' : 'planning'} size={100} />
+            <Ben pose={step === TOTAL_STEPS - 1 ? 'completed' : 'planning'} size={100} />
             <div>
               <h1 className="text-[22px] font-semibold text-[var(--color-text)] mb-2">{STEPS[step - 1].title}</h1>
               <p className="text-[15px] text-[var(--color-text-muted)] leading-relaxed max-w-[320px]">{STEPS[step - 1].text}</p>

@@ -100,3 +100,46 @@ button {
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+/* Ben (Figur): ruhige Begleit-Animationen */
+.ben-zzz span {
+  position: absolute;
+  font-weight: 800;
+  color: #8a9a8e;
+  opacity: 0;
+  animation: ben-z 4.5s ease-in-out infinite;
+}
+.ben-zzz span:nth-child(1) { font-size: 14px; animation-delay: 0s; }
+.ben-zzz span:nth-child(2) { font-size: 18px; animation-delay: 1.5s; }
+.ben-zzz span:nth-child(3) { font-size: 22px; animation-delay: 3s; }
+@keyframes ben-z {
+  0% { transform: translate(0, 0); opacity: 0; }
+  20% { opacity: 0.9; }
+  100% { transform: translate(14px, -38px); opacity: 0; }
+}
+.ben-hop { animation: ben-hop 0.9s ease-out 0.3s 1; }
+@keyframes ben-hop {
+  0%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-14px); }
+  55% { transform: translateY(0); }
+  70% { transform: translateY(-5px); }
+}
+.ben-say {
+  background: #fff;
+  color: #303832;
+  border: 2px solid #303832;
+  border-radius: 16px 16px 16px 4px;
+  padding: 6px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  animation: ben-say-in 0.35s ease-out;
+}
+@keyframes ben-say-in {
+  from { transform: translateY(6px) scale(0.9); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ben-zzz span { animation: none; opacity: 0.7; }
+  .ben-zzz span:nth-child(2) { transform: translate(8px, -18px); }
+  .ben-zzz span:nth-child(3) { transform: translate(16px, -36px); }
+}

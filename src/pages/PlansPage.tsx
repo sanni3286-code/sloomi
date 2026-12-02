@@ -6,7 +6,7 @@ import { PlanCard } from '../components/plans/PlanCard';
 import { PlanEditorPage } from './PlanEditorPage';
 import { BottomSheet } from '../components/common/BottomSheet';
 import { Button } from '../components/common/Button';
-import { Sloth } from '../components/sloth/Sloth';
+import { Ben } from '../components/ben/Ben';
 
 export function PlansPage() {
   const plans = usePlansStore((s) => s.plans);
@@ -31,7 +31,7 @@ export function PlansPage() {
   return (
     <div className="flex flex-col flex-1 pb-24">
       <div className="px-5 pt-6 safe-top flex flex-col items-center text-center gap-2">
-        <Sloth state="planning" size={150} className="mt-10" />
+        <Ben pose="planning" size={150} className="mt-10" />
         <h1 className="text-[26px] font-semibold text-[var(--color-text)]">Meine Pläne</h1>
         <p className="text-[14px] text-[var(--color-text-muted)]">Wiederkehrende Abläufe zum Wiederverwenden</p>
       </div>

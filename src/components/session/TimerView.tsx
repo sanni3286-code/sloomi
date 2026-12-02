@@ -8,14 +8,14 @@ import { compareToTarget } from '../../lib/scheduleEngine';
 import { formatClock, formatCountdown, formatDeltaMinutes, formatDurationLong } from '../../lib/format';
 import { getIconComponent } from '../../lib/iconLibrary';
 import { CircularProgress } from './CircularProgress';
-import { Sloth } from '../sloth/Sloth';
-import { motivationFor } from '../../lib/motivation';
+import { Ben } from '../ben/Ben';
+import { almostDoneFor, motivationFor, pauseSoonFor } from '../../lib/motivation';
+import { publicUrl } from '../../lib/publicUrl';
 import { TaskList, type TaskListItem } from '../tasks/TaskList';
 import { TaskEditorSheet, type TaskEditorValue } from '../tasks/TaskEditorSheet';
 import { Button } from '../common/Button';
 import { BottomSheet } from '../common/BottomSheet';
 import { unlockAudio } from '../../lib/sound';
-import { publicUrl } from '../../lib/publicUrl';
 
 export function TimerView() {
   const session = useSessionStore((s) => s.session)!;
@@ -38,6 +38,7 @@ export function TimerView() {
   const [addOpen, setAddOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [benFrame, setBenFrame] = useState('');
 
   const ordered = useMemo(() => getOrderedTasks(tasksRaw), [tasksRaw]);
   const activeIndex = getActiveTaskIndex(ordered);
@@ -55,6 +56,16 @@ export function TimerView() {
   const progress = active.status === 'idle' ? 0 : 1 - remaining / active.durationSeconds;
   const isPaused = active.status === 'paused';
   const isIdle = active.status === 'idle';
+  // Ben-Sprüche (je ca. 10 Sekunden): 5 Minuten vor einer Pause und in der letzten Minute
+  const nextTask = ordered[activeIndex + 1];
+  const nextIsPause = Boolean(nextTask && /pause/i.test(nextTask.title));
+  const running = !isIdle && !isPaused;
+  const benSay =
+    running && nextIsPause && active.durationSeconds >= 420 && remaining <= 300 && remaining > 290
+      ? pauseSoonFor(active.id)
+      : running && active.durationSeconds >= 120 && remaining <= 60 && remaining > 50
+        ? almostDoneFor(active.id, nextIsPause)
+        : null;
 
   const finishAt = schedule.finishAt;
   const targetDelta = session.targetTime ? compareToTarget(finishAt, new Date(session.targetTime)) : null;
@@ -99,36 +110,34 @@ export function TimerView() {
 
       <div className="flex flex-col items-center px-6 mt-48">
         <div className="relative" style={{ width: 264, height: 264, overflow: 'visible' }}>
+          {/* Hintergrund: eine ruhige, weiche Form in ganz hellem Warmgrau hinter Ben */}
+          {!isIdle && (
+            <div
+              aria-hidden
+              className="ben-backdrop"
+              style={{ position: 'absolute', left: '50%', top: isPaused ? -200 : -128, width: 270, height: 230, transform: 'translateX(-50%)', background: '#EFECE7', borderRadius: '56% 44% 52% 48% / 50% 46% 54% 50%' }}
+            />
+          )}
           {!isIdle && !isPaused && (
-            <div
-              aria-hidden
-              style={{
-                position: 'absolute',
-                width: 340,
-                height: 380,
-                left: '50%',
-                top: '50%',
-                transform: 'translate(-47%, -87%) rotate(10deg)',
-                background: '#EBFBED',
-                borderRadius: '50%',
-              }}
+            <Ben
+              pose="running"
+              onFrame={setBenFrame}
+              size={400}
+              say={benSay}
+              style={{ position: 'absolute', left: '50%', top: -146, transform: 'translateX(-50%)', pointerEvents: 'none', zIndex: 0 }}
             />
           )}
+
           {!isIdle && isPaused && (
-            <div
-              aria-hidden
-              style={{
-                position: 'absolute',
-                width: 320,
-                height: 340,
-                left: '50%',
-                top: '50%',
-                transform: 'translate(-50%, -112%) rotate(-10deg)',
-                background: '#FBF3DE',
-                borderRadius: '50%',
-              }}
+            <Ben
+              pose="paused"
+              size={300}
+              style={{ position: 'absolute', left: '50%', top: -262, transform: 'translateX(-50%)', pointerEvents: 'none', zIndex: 0 }}
             />
           )}
+
+          {/* Ring liegt über Ben, damit er „hinter dem Timer hervorschaut“ */}
+          <div style={{ position: 'relative', zIndex: 1 }}>
           <CircularProgress
             progress={progress}
             color="#8CBD9D"
@@ -150,38 +159,31 @@ export function TimerView() {
               </span>
             </div>
           </CircularProgress>
+          </div>
 
-          {!isIdle && !isPaused && (
-            <img
-              src={publicUrl('sloth/running.png')}
-              alt="Faultier begleitet den laufenden Timer"
-              draggable={false}
-              style={{
-                position: 'absolute',
-                width: 292,
-                left: '50%',
-                top: -134,
-                transform: 'translateX(calc(-50% + 8px)) rotate(-1deg)',
-                pointerEvents: 'none',
-              }}
-            />
-          )}
-
-          {!isIdle && isPaused && (
-            <img
-              src={publicUrl('sloth/paused.png')}
-              alt="Faultier ruht am pausierten Timer"
-              draggable={false}
-              style={{
-                position: 'absolute',
-                width: 235,
-                left: '50%',
-                top: -215,
-                transform: 'translateX(-50%)',
-                pointerEvents: 'none',
-              }}
-            />
-          )}
+          {/* Bens Arme liegen VOR dem Ring — wie das Faultier, das sich um den Timer legt */}
+          {!isIdle &&
+            !isPaused &&
+            (['running-arms', 'running-arms-lean'] as const).map((name) => (
+              <img
+                key={name}
+                src={publicUrl(`ben/${name}.svg`)}
+                alt=""
+                aria-hidden
+                draggable={false}
+                style={{
+                  position: 'absolute',
+                  left: '50%',
+                  top: -146,
+                  width: 400,
+                  maxWidth: 'none',
+                  transform: 'translateX(-50%)',
+                  pointerEvents: 'none',
+                  zIndex: 2,
+                  opacity: (name === 'running-arms-lean') === benFrame.startsWith('lean') ? 1 : 0,
+                }}
+              />
+            ))}
         </div>
 
         {!isIdle && isPaused && (
@@ -322,7 +324,7 @@ function CompletedView() {
 
   return (
     <div className="flex flex-col items-center justify-center flex-1 px-8 text-center gap-4">
-      <Sloth state="completed" size={270} />
+      <Ben pose="completed" size={270} />
       <h1 className="text-[22px] font-semibold text-[var(--color-text)]">Für heute durch.</h1>
       <p className="text-[14px] text-[var(--color-text-muted)]">
         {doneCount} Aufgabe{doneCount === 1 ? '' : 'n'} erledigt · {formatDurationLong(total)}

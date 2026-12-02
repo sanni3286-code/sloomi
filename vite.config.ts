@@ -13,10 +13,10 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest: {
-        name: 'sloomi – your time. your pace.',
-        short_name: 'sloomi',
+        name: 'Kopf trifft Welt – Zeitplaner',
+        short_name: 'Kopf trifft Welt',
         description: 'Plane deinen Ablauf, schätze die Dauer, sieh sofort wann du fertig bist.',
-        theme_color: '#4f6b57',
+        theme_color: '#faf9f7',
         background_color: '#fafaf9',
         display: 'standalone',
         orientation: 'portrait',

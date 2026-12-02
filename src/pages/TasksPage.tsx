@@ -6,7 +6,7 @@ import { getOrderedTasks } from '../lib/selectors';
 import { computePlanningSchedule, compareToTarget, sumDurations } from '../lib/scheduleEngine';
 import { formatClock, formatDurationLong } from '../lib/format';
 import { getIconComponent } from '../lib/iconLibrary';
-import { Sloth } from '../components/sloth/Sloth';
+import { Ben } from '../components/ben/Ben';
 import { TaskList, type TaskListItem } from '../components/tasks/TaskList';
 import { TaskEditorSheet, type TaskEditorValue } from '../components/tasks/TaskEditorSheet';
 import { TodoSection } from '../components/tasks/TodoSection';
@@ -58,7 +58,7 @@ export function TasksPage() {
   return (
     <div className="flex flex-col flex-1 pb-24">
       <div className="px-5 pt-6 safe-top flex flex-col items-center text-center gap-2">
-        <Sloth state={ordered.length === 0 ? 'idle' : 'planning'} size={150} className="mt-10" />
+        <Ben pose={ordered.length === 0 ? 'idle' : 'planning'} size={150} className="mt-10" />
         <h1 className="text-[26px] font-semibold text-[var(--color-text)]">Aufgaben</h1>
         <p className="text-[14px] text-[var(--color-text-muted)]">Deine heutige Planung</p>
       </div>
