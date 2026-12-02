@@ -58,6 +58,48 @@ function planning() {
   return { w: 600, h: 600, frames: { '': base(A), scratch1: base(B), scratch2: base(C), blink: base(A, { eyes: 'closed' }), think: base(A, { eyes: 'up', mouth: 'hm' }), idea: base(A, { eyes: 'happy', mouth: 'smile', brows: 'none' }) } };
 }
 
+// 2 planning (neu): steht, hält die Liste vor sich und schreibt; zwischendurch überlegen und am Kopf kratzen
+function planningStand() {
+  const SC = .6, X = 300, Y = 120;
+  const PEN = '#D8B47A';
+  // Klemmbrett von HINTEN gesehen: Ben hält es schräg zu sich, die beschriebene Seite zeigt zu ihm.
+  // Oben schaut die Metallklemme über die Kante, am Rand blitzt das Papier hervor.
+  const board = `<path d="M-92 236 L 76 230 L 88 372 L -100 380 Z" fill="${FURN_DARK}" ${K5}/>` +
+    `<path d="M-88 236 L 72 230" stroke="#fff" stroke-width="6" stroke-linecap="round"/>` +
+    `<rect x="-30" y="218" width="54" height="18" rx="5" fill="#B9B4AC" ${K5}/>`;
+  const armL = sleeveTube('M-118 176 C -160 260 -150 340 -100 372', 40, SB) + hand(-92, 374, 40, 1);
+  // Stift-Hand: Stift liegt in der Hand, Spitze zeigt in Richtung pen-Winkel
+  const penHand = (hx, hy, ang, c) => {
+    const r = ang * Math.PI / 180, tx = hx + Math.cos(r) * 70, ty = hy + Math.sin(r) * 70, bx = hx - Math.cos(r) * 20, by = hy - Math.sin(r) * 20;
+    return sleeveTube(`M118 176 C ${c} ${hx + 8} ${hy + 10}`, 40, SB) +
+      `<path d="M${bx} ${by} L ${tx} ${ty}" stroke="${PEN}" stroke-width="11" stroke-linecap="round"/><path d="M${tx} ${ty} l${Math.cos(r) * 12} ${Math.sin(r) * 12}" stroke="#1b1b1b" stroke-width="6" stroke-linecap="round"/>` +
+      hand(hx, hy, -120, 1);
+  };
+  // Schreiben: Hand über der Oberkante, Stift zeigt nach unten hinter das Brett (auf Bens Seite)
+  const W1 = penHand(24, 214, 100, '176 236 70 230');
+  const W2 = penHand(46, 210, 96, '178 232 92 226');
+  const W3 = penHand(34, 218, 104, '176 238 80 234');
+  const CHIN = penHand(40, 120, 250, '190 230 120 170');     // Stift am Kinn, überlegt
+  const HEAD = penHand(118, 30, 225, '210 170 170 70');      // kratzt seitlich am Kopf, Hand bleibt neben dem Kopf sichtbar
+  const HEAD2 = penHand(122, 14, 230, '212 160 176 56');
+  // beim Schreiben liegt der Stift-Arm HINTER dem Brett (Spitze verschwindet), sonst davor
+  const fig = (arm, f = {}, o = {}) => stand(X, Y, SC, SB, PB, face({ eyes: 'n', mouth: 'smile', ...f }), (o.behind ? arm + board : board + arm) + armL, { headDy: o.headDy || 0, tilt: o.tilt || 0 });
+  const down = (svg) => lookDown(svg);
+  return {
+    w: 600, h: 560,
+    frames: {
+      '': down(fig(W1, {}, { headDy: 8, tilt: -4, behind: true })),
+      write1: down(fig(W2, {}, { headDy: 8, tilt: -4, behind: true })),
+      write2: down(fig(W3, {}, { headDy: 8, tilt: -4, behind: true })),
+      blink: fig(W1, { eyes: 'closed' }, { headDy: 8, tilt: -4, behind: true }),
+      think: fig(CHIN, { eyes: 'up', mouth: 'hm', brows: 'lift' }, { tilt: 4 }),
+      scratch1: fig(HEAD, { eyes: 'up', mouth: 'flat', brows: 'lift' }, { tilt: 6 }),
+      scratch2: fig(HEAD2, { eyes: 'up', mouth: 'flat', brows: 'lift' }, { tilt: 6 }),
+      idea: fig(CHIN, { eyes: 'happy', mouth: 'grin' }, { tilt: 0 }),
+    },
+  };
+}
+
 // 3 running: schaut über den Timer-Kreis, Arme auf dem Rand
 function running() {
   const SX = 300, SC = .62, sy = 75;
@@ -104,7 +146,31 @@ function completed() {
   return { w: 600, h: 580, frames: { '': fig(0, 1), cheer: fig(-34, .35, { mouth: 'open' }) } };
 }
 
-for (const [name, fn] of Object.entries({ idle, planning, running, paused, completed })) {
+// 6 routine: gießt eine Pflanze (Routinen = kleine, regelmäßige Pflege)
+function routine() {
+  const SC = .55, X = 230, Y = 112;
+  const FLOOR = Y + 672 * SC;
+  // Pflanze rechts: Topf + längliche Blätter (keine runde Krone)
+  const plant = (lift = 0) => `<g transform="translate(470 ${FLOOR})">` +
+    `<path d="M-46 -78 L 46 -78 L 36 0 L -36 0 Z" fill="${FURN_DARK}" ${K5}/><rect x="-52" y="-92" width="104" height="18" rx="6" fill="${FURN}" ${K5}/>` +
+    [[-4, -92, -40, -190 - lift], [2, -92, 6, -214 - lift], [6, -92, 50, -180 - lift], [-2, -92, -62, -140], [4, -92, 66, -134]]
+      .map(([x0, y0, x1, y1]) => `<path d="M${x0} ${y0} Q ${(x0 + x1) / 2 + (x1 > x0 ? -18 : 18)} ${(y0 + y1) / 2} ${x1} ${y1} Q ${(x0 + x1) / 2 + (x1 > x0 ? 22 : -22)} ${(y0 + y1) / 2 + 6} ${x0} ${y0} Z" fill="${SB}" ${K5}/>`).join('') +
+    '</g>';
+  // Gießkanne in Bens rechter Hand (Bildkoordinaten), Ausguss zeigt zur Pflanze
+  const can = (tilt) => `<g transform="translate(340 ${Y + 150}) rotate(${tilt})">` +
+    `<path d="M0 -10 L 92 -44" stroke="#1b1b1b" stroke-width="16" stroke-linecap="round"/><path d="M0 -10 L 92 -44" stroke="${LOGO_SAGE}" stroke-width="9" stroke-linecap="round"/>` +
+    `<rect x="-40" y="-30" width="74" height="62" rx="12" fill="${LOGO_SAGE}" ${K5}/><path d="M-34 -30 Q -6 -64 26 -30" fill="none" stroke="#1b1b1b" stroke-width="7" stroke-linecap="round"/></g>`;
+  const drops = (o) => `<g fill="#9fc3d6" stroke="#1b1b1b" stroke-width="3">${[[0, 0], [10, 26], [-6, 46]].map(([dx, dy]) => `<path d="M${448 + dx} ${Y + 112 + dy + o} q -7 10 0 14 q 7 -4 0 -14 Z"/>`).join('')}</g>`;
+  const armR = sleeveTube('M118 176 C 170 230 190 260 196 270', 40, SB) + hand(200, 276, -100, 1);
+  const armL = sleeveTube('M-118 176 C -150 260 -140 330 -120 360', 40, SB) + hand(-118, 370, 20, 1);
+  const fig = (f, tilt, d) => plant() + stand(X, Y, SC, SB, PB, face({ eyes: 'n', mouth: 'smile', ...f }), armL + armR, { tilt: 4 }) + can(tilt) + (d === null ? '' : drops(d));
+  return {
+    w: 600, h: 520,
+    frames: { '': fig({}, 14, 0), drops: fig({}, 16, 14), blink: fig({ eyes: 'closed' }, 14, 0), rest: fig({ eyes: 'happy' }, -6, null) },
+  };
+}
+
+for (const [name, fn] of Object.entries({ idle, planning: planningStand, running, paused, completed, routine })) {
   const { w, h, frames } = fn();
   for (const [v, body] of Object.entries(frames)) {
     const file = v ? `${name}-${v}.svg` : `${name}.svg`;

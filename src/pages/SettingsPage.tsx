@@ -77,8 +77,8 @@ export function SettingsPage() {
           label={user ? user.email ?? 'Angemeldet' : 'Nicht angemeldet'}
           description={
             user
-              ? 'Deine gespeicherten Pläne werden geräteübergreifend synchronisiert.'
-              : 'Melde dich an, um Pläne auf mehreren Geräten zu synchronisieren.'
+              ? 'Deine Routinen werden geräteübergreifend synchronisiert.'
+              : 'Melde dich an, um Routinen auf mehreren Geräten zu synchronisieren.'
           }
         >
           {user ? (

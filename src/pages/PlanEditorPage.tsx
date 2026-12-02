@@ -117,7 +117,7 @@ export function PlanEditorPage({ planId, onBack, onStarted }: PlanEditorPageProp
       {templates.length > 0 && (
         <div className="px-5 pb-[calc(env(safe-area-inset-bottom)+16px)]">
           <Button size="lg" className="w-full flex items-center justify-center gap-2" onClick={() => setPreviewOpen(true)}>
-            <Play size={18} fill="var(--color-on-accent)" /> Plan starten
+            <Play size={18} fill="var(--color-on-accent)" /> Routine starten
           </Button>
         </div>
       )}
@@ -171,7 +171,7 @@ export function PlanEditorPage({ planId, onBack, onStarted }: PlanEditorPageProp
       <BottomSheet open={menuOpen} onClose={() => setMenuOpen(false)} title={plan.name}>
         <div className="flex flex-col gap-1 pb-2">
           <label className="flex items-center justify-between py-3 border-b border-[var(--color-border)]">
-            <span className="text-[15px] text-[var(--color-text)]">Plan wiederholen</span>
+            <span className="text-[15px] text-[var(--color-text)]">Routine wiederholen</span>
             <input
               type="checkbox"
               checked={plan.repeat}
@@ -186,7 +186,7 @@ export function PlanEditorPage({ planId, onBack, onStarted }: PlanEditorPageProp
               setMenuOpen(false);
             }}
           >
-            <Copy size={18} /> Plan duplizieren
+            <Copy size={18} /> Routine duplizieren
           </button>
           <button
             className="flex items-center gap-3 py-3 text-[15px] text-red-500"
@@ -196,7 +196,7 @@ export function PlanEditorPage({ planId, onBack, onStarted }: PlanEditorPageProp
               onBack();
             }}
           >
-            <Trash2 size={18} /> Plan löschen
+            <Trash2 size={18} /> Routine löschen
           </button>
         </div>
       </BottomSheet>

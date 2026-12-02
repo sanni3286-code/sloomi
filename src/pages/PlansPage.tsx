@@ -31,9 +31,9 @@ export function PlansPage() {
   return (
     <div className="flex flex-col flex-1 pb-24">
       <div className="px-5 pt-6 safe-top flex flex-col items-center text-center gap-2">
-        <Ben pose="planning" size={150} className="mt-10" />
-        <h1 className="text-[26px] font-semibold text-[var(--color-text)]">Meine Pläne</h1>
-        <p className="text-[14px] text-[var(--color-text-muted)]">Wiederkehrende Abläufe zum Wiederverwenden</p>
+        <Ben pose="routine" size={170} className="mt-10" />
+        <h1 className="text-[26px] font-semibold text-[var(--color-text)]">Meine Routinen</h1>
+        <p className="text-[14px] text-[var(--color-text-muted)]">Routinen sparen Entscheidungen. Und damit Kraft.</p>
       </div>
 
       <div className="px-5 mt-5 flex-1 flex flex-col gap-2">
@@ -59,11 +59,11 @@ export function PlansPage() {
           }}
           className="flex items-center justify-center gap-2 py-4 rounded-2xl border border-dashed border-[var(--color-accent)] text-[var(--color-on-accent)] bg-[var(--color-accent-soft)] text-[14px] font-medium mt-1"
         >
-          <Plus size={16} /> Neuer Plan
+          <Plus size={16} /> Neue Routine
         </button>
       </div>
 
-      <BottomSheet open={createOpen} onClose={() => setCreateOpen(false)} title="Neuer Plan">
+      <BottomSheet open={createOpen} onClose={() => setCreateOpen(false)} title="Neue Routine">
         <div className="flex flex-col gap-4 pb-2">
           <input
             autoFocus
@@ -88,7 +88,7 @@ export function PlansPage() {
         </div>
       </BottomSheet>
 
-      <BottomSheet open={Boolean(deleteId)} onClose={() => setDeleteId(null)} title="Plan löschen?">
+      <BottomSheet open={Boolean(deleteId)} onClose={() => setDeleteId(null)} title="Routine löschen?">
         <div className="flex flex-col gap-4 pb-2">
           <p className="text-[14px] text-[var(--color-text-muted)]">
             {deleteId ? plans.find((p) => p.id === deleteId)?.name : ''} wird dauerhaft gelöscht.

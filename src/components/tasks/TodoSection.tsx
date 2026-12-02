@@ -42,7 +42,7 @@ export function TodoSection() {
   return (
     <div className="flex flex-col gap-4">
       {groups.length === 0 && (
-        <p className="text-[13px] text-[var(--color-text-muted)] text-center mt-6">Noch keine To-Dos.</p>
+        <p className="text-[13px] text-[var(--color-text-muted)] text-center mt-6">Die Sammelliste ist noch leer. Alles raus aus dem Kopf!</p>
       )}
 
       {groups.map((group) => (
@@ -77,7 +77,13 @@ export function TodoSection() {
                       >
                         {todo.title}
                       </span>
-                      <span className="block text-[12px] text-[var(--color-text-muted)]">{formatDurationLong(todo.durationSeconds)}</span>
+                      <span className="flex items-center gap-1.5 text-[12px] text-[var(--color-text-muted)]">
+                        {todo.priority && (
+                          <span className="px-1.5 rounded-md text-[11px] font-semibold bg-[var(--color-accent-soft)] text-[var(--color-on-accent)]">{todo.priority}</span>
+                        )}
+                        {formatDurationLong(todo.durationSeconds)}
+                        {todo.waiting && <span className="px-1.5 rounded-md text-[11px] bg-[#F4EFE5] text-[#7D7A72]">wartet</span>}
+                      </span>
                     </span>
                   </button>
 
@@ -107,7 +113,7 @@ export function TodoSection() {
         onClick={() => setAddOpen(true)}
         className="w-full py-3.5 rounded-2xl border border-dashed border-[var(--color-accent)] text-[var(--color-on-accent)] bg-[var(--color-accent-soft)] text-[14px] font-medium flex items-center justify-center gap-2"
       >
-        <Plus size={16} /> To-Do hinzufügen
+        <Plus size={16} /> Aufgabe hinzufügen
       </button>
 
       <TodoEditorSheet open={addOpen} mode="create" usedColors={usedColors} onClose={() => setAddOpen(false)} onSave={(value) => void addTodo(value)} />

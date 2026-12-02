@@ -73,6 +73,10 @@ export interface TodoItem {
   color: string;
   icon: string;
   weekday: Weekday | null;
+  /** A = dringend+wichtig, B = wichtig/nicht dringend, C = dringend/nicht wichtig */
+  priority?: 'A' | 'B' | 'C' | null;
+  /** Wartet auf etwas (Antwort, Zwischenschritt) */
+  waiting?: boolean;
   completed: boolean;
   createdAt: number;
   updatedAt: number;

@@ -10,7 +10,7 @@ interface NavBarProps {
 const TABS: { id: NavTab; label: string; icon: typeof CalendarDays }[] = [
   { id: 'today', label: 'Heute', icon: CalendarDays },
   { id: 'tasks', label: 'Aufgaben', icon: ListTodo },
-  { id: 'plans', label: 'Pläne', icon: ListChecks },
+  { id: 'plans', label: 'Routinen', icon: ListChecks },
   { id: 'settings', label: 'Einstellungen', icon: Settings },
 ];
 

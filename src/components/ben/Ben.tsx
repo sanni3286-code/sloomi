@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { publicUrl } from '../../lib/publicUrl';
 
-export type BenPose = 'idle' | 'planning' | 'running' | 'paused' | 'completed';
+export type BenPose = 'idle' | 'planning' | 'running' | 'paused' | 'completed' | 'routine';
 
 interface BenProps {
   pose: BenPose;
@@ -16,19 +16,21 @@ interface BenProps {
 
 const LABELS: Record<BenPose, string> = {
   idle: 'Ben döst auf dem Sofa',
-  planning: 'Ben plant mit Block und Stift',
+  planning: 'Ben schreibt seine Liste',
   running: 'Ben schaut über den Timer',
   paused: 'Ben macht Pause mit einer Tasse',
   completed: 'Ben freut sich, alles erledigt',
+  routine: 'Ben gießt eine Pflanze',
 };
 
 /** Varianten je Pose (Dateien public/ben/<pose>-<variante>.svg), '' = Grundbild. */
 const VARIANTS: Record<BenPose, string[]> = {
   idle: ['', 'breath', 'nod'],
-  planning: ['', 'scratch1', 'scratch2', 'blink', 'think', 'idea'],
+  planning: ['', 'write1', 'write2', 'scratch1', 'scratch2', 'blink', 'think', 'idea'],
   running: ['', 'blink', 'down', 'lean', 'lean-blink'],
   paused: ['', 'steam', 'lift', 'sip'],
   completed: ['', 'cheer'],
+  routine: ['', 'drops', 'blink', 'rest'],
 };
 
 const src = (pose: BenPose, v: string) => publicUrl(`ben/${v ? `${pose}-${v}` : pose}.svg`);
@@ -83,15 +85,21 @@ export function Ben({ pose, size = 120, className = '', style, say, onFrame }: B
           }
           await show('blink', 150);
         } else if (pose === 'planning') {
-          await sleep(rand(2500, 4500));
-          if (n % 3 === 1) {
-            for (let i = 0; i < 3 && alive; i++) {
-              await show('scratch1', 170);
-              await show('scratch2', 170);
-            }
-          } else if (n % 3 === 2) {
-            await show('think', rand(1500, 2200));
+          // meistens schreibt er auf seiner Liste, zwischendurch überlegt er oder kratzt sich am Kopf
+          const steps = Math.round(rand(6, 12));
+          for (let i = 0; i < steps && alive; i++) {
+            await show(i % 2 ? 'write2' : 'write1', rand(160, 260));
+          }
+          await sleep(rand(600, 1400));
+          if (n % 4 === 1) {
+            await show('think', rand(1400, 2000));
             await show('idea', 900);
+          } else if (n % 4 === 3) {
+            await show('scratch1', 300);
+            for (let i = 0; i < 3 && alive; i++) {
+              await show('scratch2', 160);
+              await show('scratch1', 160);
+            }
           } else {
             await show('blink', 150);
           }
@@ -104,6 +112,15 @@ export function Ben({ pose, size = 120, className = '', style, say, onFrame }: B
           await show('lift', 280);
           await show('sip', rand(1200, 1700));
           await show('lift', 280);
+        } else if (pose === 'routine') {
+          // gießt in Ruhe, setzt ab, lächelt, gießt weiter
+          for (let i = 0; i < 6 && alive; i++) {
+            await show('drops', 300);
+            await sleep(300);
+          }
+          await show('rest', rand(1800, 2600));
+          await sleep(rand(800, 1500));
+          await show('blink', 150);
         } else if (pose === 'idle') {
           // ruhiges Atmen, ab und zu nickt er weg
           await sleep(1400);

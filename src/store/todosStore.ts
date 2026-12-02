@@ -9,6 +9,8 @@ export interface TodoInput {
   color: string;
   icon: string;
   weekday: Weekday | null;
+  priority?: 'A' | 'B' | 'C' | null;
+  waiting?: boolean;
 }
 
 interface TodosState {

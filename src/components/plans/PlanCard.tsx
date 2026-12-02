@@ -28,7 +28,7 @@ export function PlanCard({ name, icon, taskCount, totalSeconds, onTap, onDelete 
       </button>
       <button
         onClick={onDelete}
-        aria-label="Plan löschen"
+        aria-label="Routine löschen"
         className="h-9 w-9 mr-3 shrink-0 flex items-center justify-center rounded-full text-[var(--color-text-faint)]"
       >
         <Trash2 size={17} />

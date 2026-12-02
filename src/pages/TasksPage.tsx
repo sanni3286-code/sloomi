@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Mic, Plus } from 'lucide-react';
 import { useSessionStore } from '../store/sessionStore';
 import { usePlansStore } from '../store/plansStore';
 import { getOrderedTasks } from '../lib/selectors';
@@ -10,6 +10,7 @@ import { Ben } from '../components/ben/Ben';
 import { TaskList, type TaskListItem } from '../components/tasks/TaskList';
 import { TaskEditorSheet, type TaskEditorValue } from '../components/tasks/TaskEditorSheet';
 import { TodoSection } from '../components/tasks/TodoSection';
+import { DictationSheet } from '../components/tasks/DictationSheet';
 import { Button } from '../components/common/Button';
 import { BottomSheet } from '../components/common/BottomSheet';
 import { unlockAudio } from '../lib/sound';
@@ -31,6 +32,7 @@ export function TasksPage() {
 
   const [view, setView] = useState<TasksView>('today');
   const [addOpen, setAddOpen] = useState(false);
+  const [dictOpen, setDictOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [planPickerOpen, setPlanPickerOpen] = useState(false);
   const [targetOpen, setTargetOpen] = useState(false);
@@ -75,11 +77,21 @@ export function TasksPage() {
                 color: view === v ? 'var(--color-on-accent)' : 'var(--color-text-muted)',
               }}
             >
-              {v === 'today' ? 'Heute' : 'To-Do'}
+              {v === 'today' ? 'Heute' : 'Sammelliste'}
             </button>
           ))}
         </div>
       </div>
+
+      <div className="px-5 mt-3">
+        <button
+          onClick={() => setDictOpen(true)}
+          className="w-full py-3.5 rounded-2xl bg-[var(--color-accent)] text-[var(--color-on-accent)] text-[15px] font-semibold flex items-center justify-center gap-2 shadow-[var(--shadow-card)]"
+        >
+          <Mic size={18} /> Aufgaben diktieren
+        </button>
+      </div>
+      <DictationSheet open={dictOpen} onClose={() => setDictOpen(false)} defaultDay={view === 'today' ? 'today' : null} />
 
       <div className="px-5 mt-4 flex-1">
         {view === 'todo' ? (
@@ -108,7 +120,7 @@ export function TasksPage() {
                 onClick={() => setPlanPickerOpen(true)}
                 className="w-full mt-2 py-3 text-[14px] font-medium text-[var(--color-on-accent)]"
               >
-                Gespeicherten Plan hinzufügen
+                Routine hinzufügen
               </button>
             )}
           </>
@@ -186,7 +198,7 @@ export function TasksPage() {
         />
       )}
 
-      <BottomSheet open={planPickerOpen} onClose={() => setPlanPickerOpen(false)} title="Plan hinzufügen">
+      <BottomSheet open={planPickerOpen} onClose={() => setPlanPickerOpen(false)} title="Routine hinzufügen">
         <div className="flex flex-col gap-2 pb-2">
           {plans.map((plan) => {
             const list = templates[plan.id] ?? [];

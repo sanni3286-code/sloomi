@@ -86,7 +86,7 @@ export function TodoEditorSheet({ open, mode, initial, usedColors, onClose, onSa
 
   return (
     <>
-      <BottomSheet open={open && !pickerOpen} onClose={onClose} title={mode === 'create' ? 'Neues To-Do' : 'To-Do bearbeiten'}>
+      <BottomSheet open={open && !pickerOpen} onClose={onClose} title={mode === 'create' ? 'Neue Aufgabe' : 'Aufgabe bearbeiten'}>
         <div className="flex flex-col gap-6 pb-2">
           <div className="flex items-center gap-3">
             <button
