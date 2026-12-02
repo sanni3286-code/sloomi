@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import { useSettingsStore } from '../store/settingsStore';
 import { TodayCalendarCard } from '../components/calendar/TodayCalendarCard';
+import { AkkuCheck } from '../components/akku/AkkuCheck';
 import { Ben } from '../components/ben/Ben';
 import { publicUrl } from '../lib/publicUrl';
 
@@ -28,6 +29,7 @@ export function TodayPage({ onPlanTasks }: TodayPageProps) {
       </div>
 
       <div className="px-5 mt-6 flex-1">
+        <AkkuCheck />
         {googleCalendarConnected && <TodayCalendarCard />}
 
         <button
