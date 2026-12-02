@@ -14,7 +14,7 @@ const wordmark = raw
 
 const BG = '#FAF9F7';
 const R = 112; // Kreisradius
-const D = 150; // Abstand der Mittelpunkte → Überschneidung ca. 74 px breit
+const D = 134; // Abstand der Mittelpunkte → Überschneidung ca. 90 px breit, Haken berührt die Ränder nicht
 const C = 56; // Größe des Hakens
 
 function mark(cy) {
